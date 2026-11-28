@@ -94,8 +94,10 @@ jobs:
               exit 1
               ;;
           esac
-          if [ "${status}" != "completed" ] || [ "${conclusion}" != "success" ]; then
-            echo "::error::Run ${RUN_ID} of ${workflow} is ${status}/${conclusion}; only a successful run has a complete report."
+          # A finished run with red shards still has a report, as for the runs' own commit jobs;
+          # whether it learnt anything is checked on the report itself once it is downloaded.
+          if [ "${status}" != "completed" ] || [ "${conclusion}" = "cancelled" ] || [ "${conclusion}" = "skipped" ]; then
+            echo "::error::Run ${RUN_ID} of ${workflow} is ${status}/${conclusion}; only a finished run has a report."
             exit 1
           fi
           branch="${BRANCH_INPUT#refs/heads/}"
@@ -108,6 +110,10 @@ jobs:
               exit 1
             fi
           done
+          if ! git ls-remote --exit-code "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" "refs/heads/${base}" > /dev/null 2>&1; then
+            echo "::error::The base '${base}' is not a branch of ${GITHUB_REPOSITORY}."
+            exit 1
+          fi
           # The branch to check out: the target where it exists, else the base it is created from.
           if git ls-remote --exit-code "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" "refs/heads/${branch}" > /dev/null 2>&1; then
             start="${branch}"
@@ -136,6 +142,26 @@ jobs:
           run-id: ${{ inputs.run-id }}
           github-token: ${{ github.token }}
 
+      # The same guard as the runs' own commit jobs: a report that names no checked commit,
+      # or in which the run compared no package, must not replace a good one.
+      - name: Check the report
+        env:
+          REPORT: ${{ runner.temp }}/report
+        run: |
+          set -eu
+          sha="$(jq -r '.sha // empty' "${REPORT}/run.json" 2> /dev/null || true)"
+          if [ -z "${sha}" ]; then
+            echo "::error::The report has no run.json naming the checked commit; it is not landed."
+            exit 1
+          fi
+          compared="$(jq '[.. | objects | select(has("result")) | select(.carried != true) | select(.result == "ok" or .result == "newly_broken")] | length' "${REPORT}/manifest.json")"
+          if [ "${compared}" = "0" ]; then
+            echo "::error::The run compared no package, so its report would replace a better one; it is not landed."
+            exit 1
+          fi
+          echo "::notice::The report checked ${sha} and compared ${compared} packages."
+        shell: bash
+
       # Copies the files the runs' own commit jobs stage, and builds the commit.
       # A function, because a race with another push rebuilds the commit on the newer tip.
       # The two directories are emptied and recreated rather than removed,
@@ -156,19 +182,21 @@ jobs:
           subject="chore: Update revdep report from ${WORKFLOW} run ${RUN_ID}"
 
           # Commits the report on top of the branch, or of the base for a missing branch;
-          # returns 1 where it changes nothing.
+          # returns 1 where it changes nothing and 2 where a step fails,
+          # because `set -e` does not reach into a function called from a condition.
+          # It works on a detached HEAD, so no local branch name can clash with the target's.
           build_commit() {
             if git fetch --depth 1 origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}" 2> /dev/null; then
               tip="origin/${BRANCH}"
             else
-              git fetch --depth 1 origin "+refs/heads/${START}:refs/remotes/origin/${START}"
+              git fetch --depth 1 origin "+refs/heads/${START}:refs/remotes/origin/${START}" || return 2
               tip="origin/${START}"
             fi
-            git checkout -q -B revdep-report "${tip}"
+            git checkout -q --detach "${tip}" || return 2
             rm -rf revdep/problems revdep/failures
-            mkdir -p revdep/problems revdep/failures
+            mkdir -p revdep/problems revdep/failures || return 2
             for f in README.md problems.md failures.md cran.md manifest.json problems failures; do
-              if [ -e "${REPORT}/${f}" ]; then cp -R "${REPORT}/${f}" revdep/; fi
+              if [ -e "${REPORT}/${f}" ]; then cp -R "${REPORT}/${f}" revdep/ || return 2; fi
             done
             files=""
             for f in README.md problems.md failures.md cran.md manifest.json; do
@@ -182,19 +210,24 @@ jobs:
                 files="${files} revdep/${d}"
               fi
             done
-            git add -- ${files}
+            git add -- ${files} || return 2
             if git diff --cached --quiet; then
               return 1
             fi
-            git commit -q -m "${subject}" -m "${run_url}"
+            git commit -q -m "${subject}" -m "${run_url}" || return 2
           }
 
           # A push that loses a race is rebuilt on the newer tip; one that keeps failing,
           # as on a protected branch, fails the job.
           for attempt in 1 2 3; do
-            if ! build_commit; then
+            status=0
+            build_commit || status=$?
+            if [ "${status}" = 1 ]; then
               echo "::notice::${BRANCH} already has the report of run ${RUN_ID}; nothing to land."
               exit 0
+            elif [ "${status}" != 0 ]; then
+              echo "::error::Building the report commit failed; see the log above."
+              exit 1
             fi
             if git push origin "HEAD:refs/heads/${BRANCH}"; then
               echo "::notice::Report of run ${RUN_ID} pushed to ${BRANCH} as $(git rev-parse HEAD)."
