@@ -7,6 +7,8 @@ on:
     branches:
       - main
       - master
+      # Release branches such as v1.9-kestrel, as in R-CMD-check.yaml
+      - "v[0-9]+.[0-9]+-[a-z]+"
   schedule:
     - cron:  '0 8 * * *'
 

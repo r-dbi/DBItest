@@ -19,6 +19,8 @@ Changes since v1.9.0: <https://github.com/r-dbi/DBItest/compare/v1.9.0...main>
 
 ## Bug fixes
 
+- The `arrow_send_query_schema_stable` spec drains the result with `dbFetchArrowChunk()` before it binds the next parameters, so that a backend that warns about unfetched data on `dbBind()`, such as adbi, passes it (#600).
+
 - `expect_all_args_have_default_values()` accepts an empty string, `NULL` and calls such as `c("a", "b")` as default values, which previously counted as missing or raised an error (#587).
 
 - The roundtrip specs extract single values with `rows[[i]][1L]` instead of `rows[1L, i]`, so backends that return data frame subclasses such as tibbles no longer fail them (#590).

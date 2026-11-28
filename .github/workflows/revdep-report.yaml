@@ -1,0 +1,239 @@
+# Lands the report of an earlier reverse-dependency run in `revdep/`.
+#
+# revdep2 and revdep4 commit their report to the checked branch themselves,
+# unless they are dispatched with `commit: false`.
+# The release process does that, so that the head the checks were run for does not move,
+# and updates `revdep/` later from the run's report artifact,
+# `revdep2-report` or `revdepx-report`.
+# This workflow is that later step:
+# it downloads the artifact of the run named by `run-id`,
+# copies the report files into `revdep/` the way the runs' own `commit` jobs do,
+# and pushes the commit to `branch`.
+# A missing `branch` is created from `base` first; an existing one gets the commit on its tip.
+# It opens no pull request: open one from `branch` by hand where the report should go through review.
+#
+# Dispatch it with, for example:
+#   gh workflow run revdep-report.yaml -f run-id=<id> -f base=main
+#
+# A protected `branch` refuses the push, so the default is a new branch `revdep-report/<run-id>`.
+# The artifact's files win over whatever `revdep/` holds on the branch.
+#
+# This file is specific to this repository and does not come from cynkra/cynkratemplate,
+# so template syncs keep it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: "Id of the revdep2 or revdep4 run whose report artifact to land"
+        type: string
+        required: true
+      branch:
+        description: "Branch to push the report commit to, created if missing; default: revdep-report/<run-id>"
+        type: string
+        default: ""
+      base:
+        description: "Branch to create a missing branch from; default: the branch this workflow is dispatched on"
+        type: string
+        default: ""
+
+name: revdep-report
+
+run-name: "revdep-report (run ${{ inputs.run-id }})"
+
+permissions: {}
+
+concurrency:
+  group: revdep-report-${{ inputs.run-id }}
+  cancel-in-progress: false
+
+jobs:
+  land:
+    if: github.repository == 'r-dbi/DBItest'
+
+    runs-on: ubuntu-26.04
+
+    timeout-minutes: 10
+
+    name: "Land the report of run ${{ inputs.run-id }}"
+
+    permissions:
+      actions: read
+      contents: write
+
+    steps:
+      # Inputs reach the shell through the environment only, never spliced into the script.
+      - name: Look up the run and the branch
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run-id }}
+          BRANCH_INPUT: ${{ inputs.branch }}
+          BASE_INPUT: ${{ inputs.base }}
+          DISPATCH_BRANCH: ${{ github.ref_name }}
+        run: |
+          set -eu
+          case "${RUN_ID}" in
+            ""|*[!0-9]*)
+              echo "::error::run-id must be the numeric id of a workflow run, not '${RUN_ID}'."
+              exit 1
+              ;;
+          esac
+          run="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}")"
+          path="$(jq -r '.path' <<< "${run}")"
+          workflow="$(basename "${path%%@*}")"
+          workflow="${workflow%.yaml}"
+          workflow="${workflow%.yml}"
+          status="$(jq -r '.status' <<< "${run}")"
+          conclusion="$(jq -r '.conclusion' <<< "${run}")"
+          case "${workflow}" in
+            revdep2) artifact=revdep2-report ;;
+            revdep4) artifact=revdepx-report ;;
+            *)
+              echo "::error::Run ${RUN_ID} is a run of ${path}, not of revdep2 or revdep4."
+              exit 1
+              ;;
+          esac
+          # A finished run with red shards still has a report, as for the runs' own commit jobs;
+          # whether it learnt anything is checked on the report itself once it is downloaded.
+          if [ "${status}" != "completed" ] || [ "${conclusion}" = "cancelled" ] || [ "${conclusion}" = "skipped" ]; then
+            echo "::error::Run ${RUN_ID} of ${workflow} is ${status}/${conclusion}; only a finished run has a report."
+            exit 1
+          fi
+          branch="${BRANCH_INPUT#refs/heads/}"
+          branch="${branch:-revdep-report/${RUN_ID}}"
+          base="${BASE_INPUT#refs/heads/}"
+          base="${base:-${DISPATCH_BRANCH}}"
+          for name in "${branch}" "${base}"; do
+            if ! git check-ref-format --branch "${name}" > /dev/null; then
+              echo "::error::'${name}' is not a valid branch name."
+              exit 1
+            fi
+          done
+          if ! git ls-remote --exit-code "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" "refs/heads/${base}" > /dev/null 2>&1; then
+            echo "::error::The base '${base}' is not a branch of ${GITHUB_REPOSITORY}."
+            exit 1
+          fi
+          # The branch to check out: the target where it exists, else the base it is created from.
+          if git ls-remote --exit-code "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" "refs/heads/${branch}" > /dev/null 2>&1; then
+            start="${branch}"
+          else
+            start="${base}"
+          fi
+          {
+            echo "workflow=${workflow}"
+            echo "artifact=${artifact}"
+            echo "branch=${branch}"
+            echo "start=${start}"
+          } >> "${GITHUB_OUTPUT}"
+          echo "::notice::Landing the report of run ${RUN_ID} of ${workflow} on ${branch}, starting from ${start}."
+        shell: bash
+
+      - name: Check out the starting branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.run.outputs.start }}
+
+      - name: Download the report
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ steps.run.outputs.artifact }}
+          path: ${{ runner.temp }}/report
+          run-id: ${{ inputs.run-id }}
+          github-token: ${{ github.token }}
+
+      # The same guard as the runs' own commit jobs: a report that names no checked commit,
+      # or in which the run compared no package, must not replace a good one.
+      - name: Check the report
+        env:
+          REPORT: ${{ runner.temp }}/report
+        run: |
+          set -eu
+          sha="$(jq -r '.sha // empty' "${REPORT}/run.json" 2> /dev/null || true)"
+          if [ -z "${sha}" ]; then
+            echo "::error::The report has no run.json naming the checked commit; it is not landed."
+            exit 1
+          fi
+          compared="$(jq '[.. | objects | select(has("result")) | select(.carried != true) | select(.result == "ok" or .result == "newly_broken")] | length' "${REPORT}/manifest.json")"
+          if [ "${compared}" = "0" ]; then
+            echo "::error::The run compared no package, so its report would replace a better one; it is not landed."
+            exit 1
+          fi
+          echo "::notice::The report checked ${sha} and compared ${compared} packages."
+        shell: bash
+
+      # Copies the files the runs' own commit jobs stage, and builds the commit.
+      # A function, because a race with another push rebuilds the commit on the newer tip.
+      # The two directories are emptied and recreated rather than removed,
+      # because an artifact drops empty directories:
+      # a run that cleared every section must still stage their removal.
+      - name: Land the report
+        env:
+          RUN_ID: ${{ inputs.run-id }}
+          WORKFLOW: ${{ steps.run.outputs.workflow }}
+          BRANCH: ${{ steps.run.outputs.branch }}
+          START: ${{ steps.run.outputs.start }}
+          REPORT: ${{ runner.temp }}/report
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}"
+          subject="chore: Update revdep report from ${WORKFLOW} run ${RUN_ID}"
+
+          # Commits the report on top of the branch, or of the base for a missing branch;
+          # returns 1 where it changes nothing and 2 where a step fails,
+          # because `set -e` does not reach into a function called from a condition.
+          # It works on a detached HEAD, so no local branch name can clash with the target's.
+          build_commit() {
+            if git fetch --depth 1 origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}" 2> /dev/null; then
+              tip="origin/${BRANCH}"
+            else
+              git fetch --depth 1 origin "+refs/heads/${START}:refs/remotes/origin/${START}" || return 2
+              tip="origin/${START}"
+            fi
+            git checkout -q --detach "${tip}" || return 2
+            rm -rf revdep/problems revdep/failures
+            mkdir -p revdep/problems revdep/failures || return 2
+            for f in README.md problems.md failures.md cran.md manifest.json problems failures; do
+              if [ -e "${REPORT}/${f}" ]; then cp -R "${REPORT}/${f}" revdep/ || return 2; fi
+            done
+            files=""
+            for f in README.md problems.md failures.md cran.md manifest.json; do
+              if [ -e "revdep/${f}" ]; then files="${files} revdep/${f}"; fi
+            done
+            # A directory is staged where it has files or had tracked ones:
+            # `git add` stages the removals that retire packages a run found fixed,
+            # but fails on an empty directory git never knew.
+            for d in problems failures; do
+              if [ -n "$(ls -A "revdep/${d}")" ] || [ -n "$(git ls-files -- "revdep/${d}")" ]; then
+                files="${files} revdep/${d}"
+              fi
+            done
+            git add -- ${files} || return 2
+            if git diff --cached --quiet; then
+              return 1
+            fi
+            git commit -q -m "${subject}" -m "${run_url}" || return 2
+          }
+
+          # A push that loses a race is rebuilt on the newer tip; one that keeps failing,
+          # as on a protected branch, fails the job.
+          for attempt in 1 2 3; do
+            status=0
+            build_commit || status=$?
+            if [ "${status}" = 1 ]; then
+              echo "::notice::${BRANCH} already has the report of run ${RUN_ID}; nothing to land."
+              exit 0
+            elif [ "${status}" != 0 ]; then
+              echo "::error::Building the report commit failed; see the log above."
+              exit 1
+            fi
+            if git push origin "HEAD:refs/heads/${BRANCH}"; then
+              echo "::notice::Report of run ${RUN_ID} pushed to ${BRANCH} as $(git rev-parse HEAD)."
+              exit 0
+            fi
+          done
+          echo "::error::Could not push to ${BRANCH}, which may be protected; give another branch."
+          exit 1
+        shell: bash
