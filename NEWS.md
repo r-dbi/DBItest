@@ -1,3 +1,9 @@
+# DBItest (development version)
+
+## Bug fixes
+
+- The `arrow_send_query_schema_stable` spec drains the result with `dbFetchArrowChunk()` before it binds the next parameters, so that a backend that warns about unfetched data on `dbBind()`, such as adbi, passes it.
+
 # DBItest 1.9.0 (2026-11-28)
 
 ## Features
