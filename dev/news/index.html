@@ -47,7 +47,8 @@
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-1-9-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-9-0"></a></h3>
-<ul><li><p><code>expect_all_args_have_default_values()</code> accepts an empty string, <code>NULL</code> and calls such as <code>c("a", "b")</code> as default values, which previously counted as missing or raised an error (<a href="https://github.com/r-dbi/DBItest/issues/587" class="external-link">#587</a>).</p></li>
+<ul><li><p>The <code>arrow_send_query_schema_stable</code> spec drains the result with <code>dbFetchArrowChunk()</code> before it binds the next parameters, so that a backend that warns about unfetched data on <code>dbBind()</code>, such as adbi, passes it (<a href="https://github.com/r-dbi/DBItest/issues/600" class="external-link">#600</a>).</p></li>
+<li><p><code>expect_all_args_have_default_values()</code> accepts an empty string, <code>NULL</code> and calls such as <code>c("a", "b")</code> as default values, which previously counted as missing or raised an error (<a href="https://github.com/r-dbi/DBItest/issues/587" class="external-link">#587</a>).</p></li>
 <li><p>The roundtrip specs extract single values with <code>rows[[i]][1L]</code> instead of <code>rows[1L, i]</code>, so backends that return data frame subclasses such as tibbles no longer fail them (<a href="https://github.com/r-dbi/DBItest/issues/590" class="external-link">#590</a>).</p></li>
 <li><p>The timestamp roundtrip specs use <code>America/Los_Angeles</code> instead of the legacy <code>PST8PDT</code> time zone, which is missing on systems without the <code>tzdata-legacy</code> package, such as Ubuntu 26.04 (<a href="https://github.com/r-dbi/DBItest/issues/540" class="external-link">#540</a>).</p></li>
 </ul></div>

@@ -34,6 +34,11 @@ Changes since v1.9.0:
 
 ### Bug fixes
 
+- The `arrow_send_query_schema_stable` spec drains the result with
+  `dbFetchArrowChunk()` before it binds the next parameters, so that a
+  backend that warns about unfetched data on `dbBind()`, such as adbi,
+  passes it ([\#600](https://github.com/r-dbi/DBItest/issues/600)).
+
 - `expect_all_args_have_default_values()` accepts an empty string,
   `NULL` and calls such as `c("a", "b")` as default values, which
   previously counted as missing or raised an error
