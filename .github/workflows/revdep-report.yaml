@@ -8,21 +8,15 @@
 # This workflow is that later step:
 # it downloads the artifact of the run named by `run-id`,
 # copies the report files into `revdep/` the way the runs' own `commit` jobs do,
-# and either pushes the commit onto `ref` (`mode: commit`)
-# or pushes it to a new branch `revdep-report/<run-id>` and opens a pull request into `ref` (`mode: pr`).
+# and pushes the commit to `branch`.
+# A missing `branch` is created from `base` first; an existing one gets the commit on its tip.
+# It opens no pull request: open one from `branch` by hand where the report should go through review.
 #
 # Dispatch it with, for example:
-#   gh workflow run revdep-report.yaml -f run-id=<id> -f ref=main
+#   gh workflow run revdep-report.yaml -f run-id=<id> -f base=main
 #
-# `mode: commit` cannot push onto a protected branch;
-# it then warns and opens the pull request instead.
-# The commit is built on the tip of `ref`, not on the checked commit,
-# and the artifact's files win over whatever `revdep/` holds there.
-#
-# A pull request opened with GITHUB_TOKEN starts no workflows,
-# so CI on it needs a push to its branch or a re-run.
-# Opening one at all needs the repository setting
-# "Allow GitHub Actions to create and approve pull requests".
+# A protected `branch` refuses the push, so the default is a new branch `revdep-report/<run-id>`.
+# The artifact's files win over whatever `revdep/` holds on the branch.
 #
 # This file is specific to this repository and does not come from cynkra/cynkratemplate,
 # so template syncs keep it.
@@ -34,21 +28,18 @@ on:
         description: "Id of the revdep2 or revdep4 run whose report artifact to land"
         type: string
         required: true
-      ref:
-        description: "Branch to land the report on; default: the branch the run was dispatched on, which is not the checked ref where the run was given one"
+      branch:
+        description: "Branch to push the report commit to, created if missing; default: revdep-report/<run-id>"
         type: string
         default: ""
-      mode:
-        description: "pr: open a pull request into the branch; commit: push onto the branch"
-        type: choice
-        options:
-          - pr
-          - commit
-        default: pr
+      base:
+        description: "Branch to create a missing branch from; default: the branch this workflow is dispatched on"
+        type: string
+        default: ""
 
 name: revdep-report
 
-run-name: "revdep-report (run ${{ inputs.run-id }}, ${{ inputs.mode || 'pr' }})"
+run-name: "revdep-report (run ${{ inputs.run-id }})"
 
 permissions: {}
 
@@ -69,16 +60,17 @@ jobs:
     permissions:
       actions: read
       contents: write
-      pull-requests: write
 
     steps:
       # Inputs reach the shell through the environment only, never spliced into the script.
-      - name: Look up the run
+      - name: Look up the run and the branch
         id: run
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ inputs.run-id }}
-          REF_INPUT: ${{ inputs.ref }}
+          BRANCH_INPUT: ${{ inputs.branch }}
+          BASE_INPUT: ${{ inputs.base }}
+          DISPATCH_BRANCH: ${{ github.ref_name }}
         run: |
           set -eu
           case "${RUN_ID}" in
@@ -94,8 +86,6 @@ jobs:
           workflow="${workflow%.yml}"
           status="$(jq -r '.status' <<< "${run}")"
           conclusion="$(jq -r '.conclusion' <<< "${run}")"
-          head_sha="$(jq -r '.head_sha' <<< "${run}")"
-          head_branch="$(jq -r '.head_branch // ""' <<< "${run}")"
           case "${workflow}" in
             revdep2) artifact=revdep2-report ;;
             revdep4) artifact=revdepx-report ;;
@@ -108,28 +98,35 @@ jobs:
             echo "::error::Run ${RUN_ID} of ${workflow} is ${status}/${conclusion}; only a successful run has a complete report."
             exit 1
           fi
-          ref="${REF_INPUT#refs/heads/}"
-          if [ -z "${ref}" ]; then
-            ref="${head_branch}"
-          fi
-          if [ -z "${ref}" ]; then
-            echo "::error::Run ${RUN_ID} has no head branch; give one as ref."
-            exit 1
+          branch="${BRANCH_INPUT#refs/heads/}"
+          branch="${branch:-revdep-report/${RUN_ID}}"
+          base="${BASE_INPUT#refs/heads/}"
+          base="${base:-${DISPATCH_BRANCH}}"
+          for name in "${branch}" "${base}"; do
+            if ! git check-ref-format --branch "${name}" > /dev/null; then
+              echo "::error::'${name}' is not a valid branch name."
+              exit 1
+            fi
+          done
+          # The branch to check out: the target where it exists, else the base it is created from.
+          if git ls-remote --exit-code "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" "refs/heads/${branch}" > /dev/null 2>&1; then
+            start="${branch}"
+          else
+            start="${base}"
           fi
           {
             echo "workflow=${workflow}"
             echo "artifact=${artifact}"
-            echo "ref=${ref}"
+            echo "branch=${branch}"
+            echo "start=${start}"
           } >> "${GITHUB_OUTPUT}"
-          echo "::notice::Run ${RUN_ID} of ${workflow} was dispatched on ${head_branch:-no branch} at ${head_sha}; landing its report on ${ref}."
+          echo "::notice::Landing the report of run ${RUN_ID} of ${workflow} on ${branch}, starting from ${start}."
         shell: bash
 
-      # The tip of the target branch:
-      # the report is a commit on top of it, whichever mode lands it.
-      - name: Check out the target branch
+      - name: Check out the starting branch
         uses: actions/checkout@v7
         with:
-          ref: ${{ steps.run.outputs.ref }}
+          ref: ${{ steps.run.outputs.start }}
 
       - name: Download the report
         uses: actions/download-artifact@v8
@@ -146,12 +143,10 @@ jobs:
       # a run that cleared every section must still stage their removal.
       - name: Land the report
         env:
-          GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ inputs.run-id }}
-          MODE: ${{ inputs.mode || 'pr' }}
           WORKFLOW: ${{ steps.run.outputs.workflow }}
-          ARTIFACT: ${{ steps.run.outputs.artifact }}
-          REF: ${{ steps.run.outputs.ref }}
+          BRANCH: ${{ steps.run.outputs.branch }}
+          START: ${{ steps.run.outputs.start }}
           REPORT: ${{ runner.temp }}/report
         run: |
           set -eu
@@ -159,14 +154,17 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}"
           subject="chore: Update revdep report from ${WORKFLOW} run ${RUN_ID}"
-          # The checked commit is the one the report records, not the run's head_sha,
-          # which is the commit the run was dispatched on.
-          checked="$(jq -r '.sha // empty' "${REPORT}/run.json" 2>/dev/null || true)"
 
-          # Commits the report on top of origin/${REF}; returns 1 where it changes nothing.
+          # Commits the report on top of the branch, or of the base for a missing branch;
+          # returns 1 where it changes nothing.
           build_commit() {
-            git fetch --depth 1 origin "+refs/heads/${REF}:refs/remotes/origin/${REF}"
-            git checkout -q -B revdep-report "origin/${REF}"
+            if git fetch --depth 1 origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}" 2> /dev/null; then
+              tip="origin/${BRANCH}"
+            else
+              git fetch --depth 1 origin "+refs/heads/${START}:refs/remotes/origin/${START}"
+              tip="origin/${START}"
+            fi
+            git checkout -q -B revdep-report "${tip}"
             rm -rf revdep/problems revdep/failures
             mkdir -p revdep/problems revdep/failures
             for f in README.md problems.md failures.md cran.md manifest.json problems failures; do
@@ -191,41 +189,18 @@ jobs:
             git commit -q -m "${subject}" -m "${run_url}"
           }
 
-          if ! build_commit; then
-            echo "::notice::${REF} already has the report of run ${RUN_ID}; nothing to land."
-            exit 0
-          fi
-
-          if [ "${MODE}" = "commit" ]; then
-            # A push that loses a race is rebuilt on the newer tip;
-            # one that keeps failing, as on a protected branch, falls back to a pull request.
-            for attempt in 1 2 3; do
-              if git push origin "HEAD:refs/heads/${REF}"; then
-                echo "::notice::Report of run ${RUN_ID} committed to ${REF} as $(git rev-parse HEAD)."
-                exit 0
-              fi
-              if ! build_commit; then
-                echo "::notice::${REF} already has the report of run ${RUN_ID}; nothing to land."
-                exit 0
-              fi
-            done
-            echo "::warning::Could not push onto ${REF} (protected branch or permissions); opening a pull request instead."
-          fi
-
-          branch="revdep-report/${RUN_ID}"
-          if git ls-remote --exit-code origin "refs/heads/${branch}" > /dev/null 2>&1; then
-            echo "::error::Branch ${branch} exists already; delete it, or merge or close its pull request, first."
-            exit 1
-          fi
-          git push origin "HEAD:refs/heads/${branch}"
-          body="$(printf '%s\n\n%s\n\n%s\n' \
-            "The reverse-dependency report of [${WORKFLOW} run ${RUN_ID}](${run_url}), which checked ${checked:-an unrecorded commit}, copied into \`revdep/\` from its \`${ARTIFACT}\` artifact." \
-            "Opened by [revdep-report run ${GITHUB_RUN_ID}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})." \
-            "A pull request opened with GITHUB_TOKEN starts no workflows: CI on it needs a push to ${branch} or a re-run.")"
-          # A failed create deletes the branch again, so that a re-dispatch is not stopped by it.
-          if ! gh pr create --repo "${GITHUB_REPOSITORY}" --base "${REF}" --head "${branch}" --title "${subject}" --body "${body}"; then
-            git push origin --delete "${branch}" || true
-            echo "::error::Could not open the pull request; check the setting \"Allow GitHub Actions to create and approve pull requests\"."
-            exit 1
-          fi
+          # A push that loses a race is rebuilt on the newer tip; one that keeps failing,
+          # as on a protected branch, fails the job.
+          for attempt in 1 2 3; do
+            if ! build_commit; then
+              echo "::notice::${BRANCH} already has the report of run ${RUN_ID}; nothing to land."
+              exit 0
+            fi
+            if git push origin "HEAD:refs/heads/${BRANCH}"; then
+              echo "::notice::Report of run ${RUN_ID} pushed to ${BRANCH} as $(git rev-parse HEAD)."
+              exit 0
+            fi
+          done
+          echo "::error::Could not push to ${BRANCH}, which may be protected; give another branch."
+          exit 1
         shell: bash
