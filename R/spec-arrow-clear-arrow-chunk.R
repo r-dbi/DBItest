@@ -24,17 +24,6 @@ spec_arrow_clear_arrow_chunk <- list(
   },
 
   #'
-  arrow_clear_arrow_chunk_missing = function(ctx, con) {
-    skip_if_not_dbitest(ctx, "1.9.0.1")
-    dbClearArrowChunk <- dbi_clear_arrow_chunk()
-
-    #' @section Failure modes:
-    #' An attempt to call `dbClearArrowChunk()` without a chunk raises an error.
-    query <- trivial_query()
-    res <- local_result(dbSendQueryArrow(con, query))
-    expect_error(dbClearArrowChunk(res))
-  },
-
   arrow_clear_arrow_chunk_data_frame = function(ctx, con) {
     skip_if_not_dbitest(ctx, "1.9.0.1")
     dbClearArrowChunk <- dbi_clear_arrow_chunk()

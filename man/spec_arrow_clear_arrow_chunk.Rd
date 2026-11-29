@@ -9,11 +9,6 @@
 \description{
 spec_arrow_clear_arrow_chunk
 }
-\section{Failure modes}{
-
-An attempt to call \code{dbClearArrowChunk()} without a chunk raises an error.
-}
-
 \section{Specification}{
 
 A data frame created with \code{\link[=as.data.frame]{as.data.frame()}} from a chunk returned by \code{\link[DBI:dbFetchArrowChunk]{dbFetchArrowChunk()}}
