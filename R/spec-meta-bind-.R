@@ -75,6 +75,7 @@ test_select_bind_expr <- function(
   })
 }
 
+#' @export
 get_placeholder_funs <- function(ctx, requires_names = NULL) {
   # Validate input parameters with improved type checking
   check_bool(requires_names, allow_null = TRUE)
