@@ -22,6 +22,10 @@
 # so template syncs keep it.
 
 on:
+  # Temporary, to see whether GitHub accepts this file at all.
+  push:
+    branches:
+      - claude/revdep-report-selftest
   workflow_dispatch:
     inputs:
       run-id:
