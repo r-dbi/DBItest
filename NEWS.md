@@ -10,6 +10,7 @@ Changes since v1.9.0: <https://github.com/r-dbi/DBItest/compare/v1.9.0...main>
   The specs are skipped with older tweaks, and with DBI versions before 1.4.0.
 
 - `dbClearArrowChunk()` is now in the list of DBI generics, which fixes DBItest's own tests with DBI 1.4.0.
+  The test of that list no longer requires it to equal DBI's exports: it checks only that DBI still exports every generic DBItest knows, so a later DBI release that adds a generic no longer breaks a released DBItest.
 
 # DBItest 1.9.0 (2026-11-28)
 
