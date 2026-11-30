@@ -2,6 +2,10 @@
 
 Changes since v1.9.0: <https://github.com/r-dbi/DBItest/compare/v1.9.0...main>
 
+## Chore
+
+- Require DBI >= 1.4.0.
+
 # DBItest 1.9.0 (2026-11-28)
 
 ## Features
