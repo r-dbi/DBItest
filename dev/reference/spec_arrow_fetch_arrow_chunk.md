@@ -33,6 +33,7 @@ has returned `TRUE`.
 
 Other Arrow specifications:
 [`spec_arrow_append_table_arrow`](https://dbitest.r-dbi.org/dev/reference/spec_arrow_append_table_arrow.md),
+[`spec_arrow_clear_arrow_chunk`](https://dbitest.r-dbi.org/dev/reference/spec_arrow_clear_arrow_chunk.md),
 [`spec_arrow_create_table_arrow`](https://dbitest.r-dbi.org/dev/reference/spec_arrow_create_table_arrow.md),
 [`spec_arrow_fetch_arrow`](https://dbitest.r-dbi.org/dev/reference/spec_arrow_fetch_arrow.md),
 [`spec_arrow_get_query_arrow`](https://dbitest.r-dbi.org/dev/reference/spec_arrow_get_query_arrow.md),

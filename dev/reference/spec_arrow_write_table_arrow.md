@@ -119,6 +119,7 @@ Mixing column types in the same table is supported.
 
 Other Arrow specifications:
 [`spec_arrow_append_table_arrow`](https://dbitest.r-dbi.org/dev/reference/spec_arrow_append_table_arrow.md),
+[`spec_arrow_clear_arrow_chunk`](https://dbitest.r-dbi.org/dev/reference/spec_arrow_clear_arrow_chunk.md),
 [`spec_arrow_create_table_arrow`](https://dbitest.r-dbi.org/dev/reference/spec_arrow_create_table_arrow.md),
 [`spec_arrow_fetch_arrow`](https://dbitest.r-dbi.org/dev/reference/spec_arrow_fetch_arrow.md),
 [`spec_arrow_fetch_arrow_chunk`](https://dbitest.r-dbi.org/dev/reference/spec_arrow_fetch_arrow_chunk.md),

@@ -14,6 +14,7 @@
 <url><loc>https://dbitest.r-dbi.org/dev/reference/index.html</loc></url>
 <url><loc>https://dbitest.r-dbi.org/dev/reference/make_placeholder_fun.html</loc></url>
 <url><loc>https://dbitest.r-dbi.org/dev/reference/spec_arrow_append_table_arrow.html</loc></url>
+<url><loc>https://dbitest.r-dbi.org/dev/reference/spec_arrow_clear_arrow_chunk.html</loc></url>
 <url><loc>https://dbitest.r-dbi.org/dev/reference/spec_arrow_create_table_arrow.html</loc></url>
 <url><loc>https://dbitest.r-dbi.org/dev/reference/spec_arrow_fetch_arrow.html</loc></url>
 <url><loc>https://dbitest.r-dbi.org/dev/reference/spec_arrow_fetch_arrow_chunk.html</loc></url>

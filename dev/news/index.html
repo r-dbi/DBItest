@@ -36,6 +36,11 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="dbitest-development-version">DBItest (development version)<a class="anchor" aria-label="anchor" href="#dbitest-development-version"></a></h2>
 <p>Changes since v1.9.0: <a href="https://github.com/r-dbi/DBItest/compare/v1.9.0...main" class="external-link uri">https://github.com/r-dbi/DBItest/compare/v1.9.0...main</a></p>
+<div class="section level3">
+<h3 id="features-development-version">Features<a class="anchor" aria-label="anchor" href="#features-development-version"></a></h3>
+<ul><li><p>New specs for <code>dbClearArrowChunk()</code>, the experimental generic in DBI 1.4.0 that releases a chunk fetched with <code>dbFetchArrowChunk()</code> (r-dbi/DBI#797). They check that it returns <code>TRUE</code> invisibly, that a data frame converted from the chunk stays valid, that further chunks can be fetched, and that clearing twice or after <code>dbClearResult()</code> is harmless. Backends opt in with the <code>dbitest_version</code> tweak, such as <code>"1.9.0.1"</code>, and from then on also need to reexport <code>dbClearArrowChunk()</code>. The specs are skipped with older tweaks, and with DBI versions before 1.4.0.</p></li>
+<li><p><code>dbClearArrowChunk()</code> is now in the list of DBI generics, which fixes DBItest’s own tests with DBI 1.4.0. The test of that list no longer requires it to equal DBI’s exports: it checks only that DBI still exports every generic DBItest knows, so a later DBI release that adds a generic no longer breaks a released DBItest.</p></li>
+</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.9.0" id="dbitest-190-2026-11-28">DBItest 1.9.0 (2026-11-28)<a class="anchor" aria-label="anchor" href="#dbitest-190-2026-11-28"></a></h2>
