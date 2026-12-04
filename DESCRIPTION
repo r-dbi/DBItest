@@ -19,7 +19,7 @@ Imports:
     blob (>= 1.2.0),
     callr,
     cli,
-    DBI (>= 1.2.3),
+    DBI (>= 1.4.0),
     desc,
     hms (>= 0.5.0),
     lubridate,
