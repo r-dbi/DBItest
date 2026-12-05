@@ -6,21 +6,23 @@
 \description{
 spec_arrow_mixed_fetch
 }
-\section{Specification}{
+\section{Specification for mixing data frame and Arrow fetches}{
 
 Fetching the rows of one result both as data frames and as Arrow objects is optional.
 This covers calling \code{\link[DBI:dbFetchArrowChunk]{dbFetchArrowChunk()}} or \code{\link[DBI:dbFetchArrow]{dbFetchArrow()}} on a result created with \code{\link[DBI:dbSendQuery]{dbSendQuery()}},
 and calling \code{\link[DBI:dbFetch]{dbFetch()}} with an \code{n} other than -1 on a result created with \code{\link[DBI:dbSendQueryArrow]{dbSendQueryArrow()}}.
-A backend that does not support it raises an error on such an attempt.
+Calling \code{\link[DBI:dbFetch]{dbFetch()}} with \code{n = -1} on a result created with \code{\link[DBI:dbSendQueryArrow]{dbSendQueryArrow()}} is not mixing:
+DBI defines it as the conversion of the result of \code{\link[DBI:dbFetchArrow]{dbFetchArrow()}} to a data frame.
+DBI defines no such conversion for \code{\link[DBI:dbFetchArrow]{dbFetchArrow()}} on a result created with \code{\link[DBI:dbSendQuery]{dbSendQuery()}}.
+
+A backend that does not support mixing raises an error on such an attempt.
 The result remains valid,
-fetching continues with the next row that has not been fetched yet,
-and the result can be cleared with \code{\link[DBI:dbClearResult]{dbClearResult()}}.
-A backend that supports it returns every row exactly once and in order,
+and fetching continues with the next row that has not been fetched yet.
+A backend that supports mixing returns every row exactly once and in order,
 whichever kind of fetch is used.
 The data frames converted from the Arrow objects have the same column types
 as the data frames returned by \code{\link[DBI:dbFetch]{dbFetch()}}.
-\code{\link[DBI:dbGetRowCount]{dbGetRowCount()}} and \code{\link[DBI:dbHasCompleted]{dbHasCompleted()}} account for the rows fetched by both kinds,
-and the result can be cleared with \code{\link[DBI:dbClearResult]{dbClearResult()}}.
+\code{\link[DBI:dbGetRowCount]{dbGetRowCount()}} and \code{\link[DBI:dbHasCompleted]{dbHasCompleted()}} account for the rows fetched by both kinds.
 }
 
 \seealso{
