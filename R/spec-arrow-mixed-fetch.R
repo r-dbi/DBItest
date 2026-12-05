@@ -4,7 +4,7 @@
 #' @format NULL
 #' @keywords NULL
 spec_arrow_mixed_fetch <- list(
-  arrow_mixed_fetch_query_refused = function(ctx, con, table_name) {
+  arrow_mixed_fetch_query_refused = function(ctx, con) {
     skip_if_not_dbitest(ctx, "1.9.0.2")
     if (isTRUE(ctx$tweaks$allow_mixed_fetch)) {
       skip("tweak: allow_mixed_fetch")
@@ -19,42 +19,50 @@ spec_arrow_mixed_fetch <- list(
     #' DBI defines no such conversion for [dbFetchArrow()] on a result created with [dbSendQuery()].
     #'
     #' A backend that does not support mixing raises an error on such an attempt.
-    data <- write_mixed_fetch_table(con, table_name)
+    query <- trivial_query(25, .ctx = ctx, .order_by = "a")
+    result <- trivial_df(25)
 
-    res <- local_result(dbSendQuery(con, data$query))
+    res <- dbSendQuery(con, query)
+    on.exit(if (!is.null(res)) dbClearResult(res))
     rows_1 <- check_df(dbFetch(res, n = 3))
     expect_error(dbFetchArrowChunk(res))
     expect_error(dbFetchArrow(res))
 
     #' The result remains valid,
-    #' and fetching continues with the next row that has not been fetched yet.
+    #' fetching continues with the next row that has not been fetched yet,
     expect_true(dbIsValid(res))
     rows_2 <- check_df(dbFetch(res))
-    expect_equal(unrowname(rbind(rows_1, rows_2)), data$result)
+    expect_equal(unrowname(rbind(rows_1, rows_2)), result)
     expect_true(dbHasCompleted(res))
+
+    #' and the result can be cleared with [dbClearResult()].
+    expect_invisible_true(dbClearResult(res))
+    res <- NULL
   },
 
-  arrow_mixed_fetch_arrow_query_refused = function(ctx, con, table_name) {
+  arrow_mixed_fetch_arrow_query_refused = function(ctx, con) {
     skip_if_not_dbitest(ctx, "1.9.0.2")
     if (isTRUE(ctx$tweaks$allow_mixed_fetch)) {
       skip("tweak: allow_mixed_fetch")
     }
 
-    data <- write_mixed_fetch_table(con, table_name)
+    query <- trivial_query(25, .ctx = ctx, .order_by = "a")
+    result <- trivial_df(25)
 
-    res <- local_result(dbSendQueryArrow(con, data$query))
+    res <- dbSendQueryArrow(con, query)
+    on.exit(if (!is.null(res)) dbClearResult(res))
     expect_error(dbFetch(res, n = 3))
 
-    chunks <- list(check_arrow(dbFetchArrowChunk(res)))
-    if (!dbHasCompleted(res)) {
-      expect_error(dbFetch(res, n = 3))
-    }
-
     expect_true(dbIsValid(res))
+    chunks <- list(check_arrow(dbFetchArrowChunk(res)))
     while (!dbHasCompleted(res)) {
+      expect_error(dbFetch(res, n = 3))
       chunks <- c(chunks, list(check_arrow(dbFetchArrowChunk(res))))
     }
-    expect_equal(unrowname(do.call(rbind, chunks)), data$result)
+    expect_equal(unrowname(do.call(rbind, chunks)), result)
+
+    expect_invisible_true(dbClearResult(res))
+    res <- NULL
   },
 
   arrow_mixed_fetch_query = function(ctx, con, table_name) {
@@ -67,18 +75,24 @@ spec_arrow_mixed_fetch <- list(
     #' whichever kind of fetch is used.
     #' The data frames converted from the Arrow objects have the same column types
     #' as the data frames returned by [dbFetch()].
-    #' [dbGetRowCount()] and [dbHasCompleted()] account for the rows fetched by both kinds.
+    #' [dbGetRowCount()] and [dbHasCompleted()] account for the rows fetched by both kinds,
+    #' and the result can be cleared with [dbClearResult()].
     data <- write_mixed_fetch_table(con, table_name)
 
-    res <- local_result(dbSendQuery(con, data$query))
+    res <- dbSendQuery(con, data$query)
+    on.exit(if (!is.null(res)) dbClearResult(res))
     pieces <- list(check_df(dbFetch(res, n = 3)))
     expect_equal(dbGetRowCount(res), 3)
     expect_false(dbHasCompleted(res))
 
     pieces <- c(pieces, list(check_arrow(dbFetchArrowChunk(res))))
+    if (dbHasCompleted(res)) {
+      skip("The first Arrow chunk covers the rest of the result, no rows are left for dbFetch().")
+    }
     expect_equal(dbGetRowCount(res), sum(map_int(pieces, nrow)))
 
     pieces <- c(pieces, list(check_df(dbFetch(res, n = 3))))
+    expect_equal(nrow(pieces[[3]]), 3L)
     expect_equal(dbGetRowCount(res), sum(map_int(pieces, nrow)))
 
     pieces <- c(pieces, list(check_arrow(dbFetchArrow(res))))
@@ -86,6 +100,8 @@ spec_arrow_mixed_fetch <- list(
     expect_true(dbHasCompleted(res))
 
     expect_mixed_fetch_pieces(pieces, data$result, pieces[[1]])
+    expect_invisible_true(dbClearResult(res))
+    res <- NULL
   },
 
   arrow_mixed_fetch_arrow_query = function(ctx, con, table_name) {
@@ -96,13 +112,14 @@ spec_arrow_mixed_fetch <- list(
 
     data <- write_mixed_fetch_table(con, table_name)
 
-    res <- local_result(dbSendQueryArrow(con, data$query))
+    res <- dbSendQueryArrow(con, data$query)
+    on.exit(if (!is.null(res)) dbClearResult(res))
     pieces <- list(check_df(dbFetch(res, n = 3)))
     expect_equal(dbGetRowCount(res), 3)
 
     pieces <- c(pieces, list(check_arrow(dbFetchArrowChunk(res))))
     if (dbHasCompleted(res)) {
-      skip("The first Arrow chunk covers the whole result, no rows are left for dbFetch().")
+      skip("The first Arrow chunk covers the rest of the result, no rows are left for dbFetch().")
     }
     expect_equal(dbGetRowCount(res), sum(map_int(pieces, nrow)))
 
@@ -118,13 +135,15 @@ spec_arrow_mixed_fetch <- list(
     expect_true(dbHasCompleted(res))
 
     expect_mixed_fetch_pieces(pieces, data$result, pieces[[1]])
+    expect_invisible_true(dbClearResult(res))
+    res <- NULL
   },
 
   #
   NULL
 )
 
-# Writes the table that the specs for mixed fetches read.
+# Writes the table that the specs for successful mixed fetches read.
 # It has more rows than the 256 rows that DBI's default dbFetchArrowChunk() method fetches,
 # so that the first Arrow chunk usually leaves rows for the fetches that follow it.
 # The table is removed by the `table_name` fixture of run_tests().

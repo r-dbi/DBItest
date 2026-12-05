@@ -33,7 +33,7 @@ test_that("expect_mixed_fetch_pieces() rejects a lost row", {
 })
 
 test_that("expect_mixed_fetch_pieces() rejects a piece with other column types", {
-  result <- data.frame(a = 1:5 + 0.5, b = letters[1:5])
-  pieces <- list(result[1:2, ], data.frame(a = 3:5, b = letters[3:5]))
+  result <- data.frame(a = 1:5, b = letters[1:5])
+  pieces <- list(result[1:2, ], data.frame(a = c(3, 4, 5), b = letters[3:5]))
   expect_failure(expect_mixed_fetch_pieces(pieces, result, pieces[[1]]))
 })

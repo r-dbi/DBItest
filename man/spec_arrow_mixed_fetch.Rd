@@ -17,12 +17,14 @@ DBI defines no such conversion for \code{\link[DBI:dbFetchArrow]{dbFetchArrow()}
 
 A backend that does not support mixing raises an error on such an attempt.
 The result remains valid,
-and fetching continues with the next row that has not been fetched yet.
+fetching continues with the next row that has not been fetched yet,
+and the result can be cleared with \code{\link[DBI:dbClearResult]{dbClearResult()}}.
 A backend that supports mixing returns every row exactly once and in order,
 whichever kind of fetch is used.
 The data frames converted from the Arrow objects have the same column types
 as the data frames returned by \code{\link[DBI:dbFetch]{dbFetch()}}.
-\code{\link[DBI:dbGetRowCount]{dbGetRowCount()}} and \code{\link[DBI:dbHasCompleted]{dbHasCompleted()}} account for the rows fetched by both kinds.
+\code{\link[DBI:dbGetRowCount]{dbGetRowCount()}} and \code{\link[DBI:dbHasCompleted]{dbHasCompleted()}} account for the rows fetched by both kinds,
+and the result can be cleared with \code{\link[DBI:dbClearResult]{dbClearResult()}}.
 }
 
 \seealso{
