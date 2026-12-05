@@ -29,6 +29,7 @@ tweaks(
     table_name, " AS ", query),
   create_table_empty = function(table_name) paste0("CREATE TABLE ", table_name,
     " (a integer)"),
+  allow_mixed_fetch = FALSE,
   dbitest_version = "1.7.1"
 )
 }
@@ -103,6 +104,12 @@ A function that creates an SQL expression for creating a table from an SQL expre
 
 \item{create_table_empty}{\verb{[function(character(1))]}\cr
 A function that creates an SQL expression for creating an empty table with a single integer column named 'a'.}
+
+\item{allow_mixed_fetch}{\verb{[logical(1L)]}\cr
+Set to \code{TRUE} if the backend supports fetching the rows of one result both as data frames and as Arrow objects:
+\code{\link[DBI:dbFetchArrowChunk]{dbFetchArrowChunk()}} or \code{\link[DBI:dbFetchArrow]{dbFetchArrow()}} on a result created with \code{\link[DBI:dbSendQuery]{dbSendQuery()}},
+and \code{\link[DBI:dbFetch]{dbFetch()}} with an \code{n} other than -1 on a result created with \code{\link[DBI:dbSendQueryArrow]{dbSendQueryArrow()}}.
+With the default \code{FALSE}, the tests check that such an attempt raises an error and leaves the result usable.}
 
 \item{dbitest_version}{\verb{[character(1)]}\cr
 Compatible DBItest version, default: "1.7.1".}

@@ -11,6 +11,13 @@ Changes since v1.9.0: <https://github.com/r-dbi/DBItest/compare/v1.9.0...main>
   Backends opt in with the `dbitest_version` tweak, such as `"1.9.0.1"`, and from then on also need to reexport `dbClearArrowChunk()`.
   The specs are skipped with older tweaks, and with DBI versions before 1.4.0.
 
+- New specs for mixing data frame and Arrow fetches on one result:
+  `dbFetchArrowChunk()` or `dbFetchArrow()` after `dbSendQuery()`, and `dbFetch()` with an `n` other than -1 after `dbSendQueryArrow()`.
+  By default, they check that such an attempt raises an error, and that the result stays valid, continues where it stopped, and can be cleared.
+  Backends that support mixing set the new `allow_mixed_fetch` tweak to `TRUE`.
+  The specs then check that every row comes back exactly once and in order, with the same column types and a consistent row count.
+  Backends opt in with the `dbitest_version` tweak, such as `"1.9.0.2"`; the specs are skipped with older tweaks.
+
 - `dbClearArrowChunk()` is now in the list of DBI generics, which fixes DBItest's own tests with DBI 1.4.0.
   The test of that list no longer requires it to equal DBI's exports: it checks only that DBI still exports every generic DBItest knows, so a later DBI release that adds a generic no longer breaks a released DBItest.
 
