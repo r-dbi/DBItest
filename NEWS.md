@@ -1,3 +1,5 @@
+<!-- NEWS.md is maintained by https://fledge.cynkra.com, contributors should not edit this file -->
+
 # DBItest (development version)
 
 Changes since v1.9.0: <https://github.com/r-dbi/DBItest/compare/v1.9.0...main>
