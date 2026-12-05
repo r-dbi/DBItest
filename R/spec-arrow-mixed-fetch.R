@@ -55,10 +55,16 @@ spec_arrow_mixed_fetch <- list(
 
     expect_true(dbIsValid(res))
     chunks <- list(check_arrow(dbFetchArrowChunk(res)))
-    while (!dbHasCompleted(res)) {
+    # Bounded, so that a backend that never completes fails instead of hanging the suite:
+    # one row per chunk, plus one chunk to detect the end, is the most this result can need.
+    for (i in seq_len(nrow(result) + 1L)) {
+      if (dbHasCompleted(res)) {
+        break
+      }
       expect_error(dbFetch(res, n = 3))
       chunks <- c(chunks, list(check_arrow(dbFetchArrowChunk(res))))
     }
+    expect_true(dbHasCompleted(res))
     expect_equal(unrowname(do.call(rbind, chunks)), result)
 
     expect_invisible_true(dbClearResult(res))
@@ -87,12 +93,17 @@ spec_arrow_mixed_fetch <- list(
 
     pieces <- c(pieces, list(check_arrow(dbFetchArrowChunk(res))))
     if (dbHasCompleted(res)) {
+      expect_equal(dbGetRowCount(res), nrow(data$result))
+      expect_mixed_fetch_pieces(pieces, data$result, pieces[[1]])
+      expect_invisible_true(dbClearResult(res))
+      res <- NULL
       skip("The first Arrow chunk covers the rest of the result, no rows are left for dbFetch().")
     }
     expect_equal(dbGetRowCount(res), sum(map_int(pieces, nrow)))
 
+    remaining <- nrow(data$result) - sum(map_int(pieces, nrow))
     pieces <- c(pieces, list(check_df(dbFetch(res, n = 3))))
-    expect_equal(nrow(pieces[[3]]), 3L)
+    expect_equal(nrow(pieces[[3]]), min(3L, remaining))
     expect_equal(dbGetRowCount(res), sum(map_int(pieces, nrow)))
 
     pieces <- c(pieces, list(check_arrow(dbFetchArrow(res))))
@@ -119,12 +130,17 @@ spec_arrow_mixed_fetch <- list(
 
     pieces <- c(pieces, list(check_arrow(dbFetchArrowChunk(res))))
     if (dbHasCompleted(res)) {
+      expect_equal(dbGetRowCount(res), nrow(data$result))
+      expect_mixed_fetch_pieces(pieces, data$result, pieces[[1]])
+      expect_invisible_true(dbClearResult(res))
+      res <- NULL
       skip("The first Arrow chunk covers the rest of the result, no rows are left for dbFetch().")
     }
     expect_equal(dbGetRowCount(res), sum(map_int(pieces, nrow)))
 
+    remaining <- nrow(data$result) - sum(map_int(pieces, nrow))
     pieces <- c(pieces, list(check_df(dbFetch(res, n = 3))))
-    expect_equal(nrow(pieces[[3]]), 3L)
+    expect_equal(nrow(pieces[[3]]), min(3L, remaining))
     expect_equal(dbGetRowCount(res), sum(map_int(pieces, nrow)))
 
     pieces <- c(pieces, list(check_arrow(dbFetchArrowChunk(res))))
