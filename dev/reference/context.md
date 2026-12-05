@@ -94,7 +94,7 @@ make_context(
 #> <DBIConnector><SQLiteDriver>
 #> Arguments:
 #> $dbname
-#> [1] "/tmp/RtmpnaAdWt/DBItest279047b7db4d.sqlite"
+#> [1] "/tmp/RtmpTracap/DBItest2b4777ab0fb3.sqlite"
 #> 
 #> 
 #> $drv
