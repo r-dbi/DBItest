@@ -2,7 +2,7 @@
 
 ## Bug fixes
 
-- DBItest's own test of the list of DBI generics no longer requires that list to equal DBI's exports, only that DBI still exports every generic DBItest knows (#610).
+- DBItest's own test of the list of DBI generics no longer requires that list to equal DBI's exports, only that DBI still exports every generic DBItest knows (#619).
   This fixes the test failures that CRAN's checks show for DBItest 1.9.0 with DBI 1.4.0.
 
 
