@@ -1,17 +1,19 @@
 <!-- NEWS.md is maintained by https://fledge.cynkra.com, contributors should not edit this file -->
 
-# DBItest (development version)
-
-Changes since v1.9.0: <https://github.com/r-dbi/DBItest/compare/v1.9.0...main>
+# DBItest 1.10.0
 
 ## Features
 
-- New specs for `dbClearArrowChunk()`, the experimental generic in DBI 1.4.0 that releases a chunk fetched with `dbFetchArrowChunk()` (r-dbi/DBI#797).
+- New specs for `dbClearArrowChunk()`, the experimental generic in DBI 1.4.0 that releases a chunk fetched with `dbFetchArrowChunk()` (#610, r-dbi/DBI#797).
   They check that it returns `TRUE` invisibly, that a data frame converted from the chunk stays valid, that further chunks can be fetched, and that clearing twice or after `dbClearResult()` is harmless.
   Backends opt in with the `dbitest_version` tweak, such as `"1.9.0.1"`, and from then on also need to reexport `dbClearArrowChunk()`.
-  The specs are skipped with older tweaks, and with DBI versions before 1.4.0.
+  The specs are skipped with older tweaks.
 
-- `dbClearArrowChunk()` is now in the list of DBI generics, which fixes DBItest's own tests with DBI 1.4.0.
+- DBItest now requires DBI >= 1.4.0 (#611).
+
+## Bug fixes
+
+- `dbClearArrowChunk()` is now in the list of DBI generics, which fixes the test failures that CRAN's checks of DBItest 1.9.0 show with DBI 1.4.0 (#610).
   The test of that list no longer requires it to equal DBI's exports: it checks only that DBI still exports every generic DBItest knows, so a later DBI release that adds a generic no longer breaks a released DBItest.
 
 # DBItest 1.9.0 (2026-11-28)
