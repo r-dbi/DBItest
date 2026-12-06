@@ -6,8 +6,8 @@
 
 - New specs for `dbClearArrowChunk()`, the experimental generic in DBI 1.4.0 that releases a chunk fetched with `dbFetchArrowChunk()` (#610, r-dbi/DBI#797).
   They check that it returns `TRUE` invisibly, that a data frame converted from the chunk stays valid, that further chunks can be fetched, and that clearing twice or after `dbClearResult()` is harmless.
-  Backends opt in with the `dbitest_version` tweak, such as `"1.9.0.1"`, and from then on also need to reexport `dbClearArrowChunk()`.
-  The specs are skipped with older tweaks.
+  Backends opt in with the `dbitest_version` tweak, such as `"1.10.0"`; the specs need at least `"1.9.0.1"`, and from that version on backends also need to reexport `dbClearArrowChunk()`.
+  The specs that exercise a backend are skipped with older tweaks.
 
 - DBItest now requires DBI >= 1.4.0 (#611).
 
