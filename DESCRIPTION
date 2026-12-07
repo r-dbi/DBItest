@@ -114,6 +114,7 @@ Collate:
     'spec-arrow-send-query-arrow.R'
     'spec-arrow-fetch-arrow.R'
     'spec-arrow-fetch-arrow-chunk.R'
+    'spec-arrow-clear-arrow-chunk.R'
     'spec-arrow-get-query-arrow.R'
     'spec-arrow-read-table-arrow.R'
     'spec-arrow-write-table-arrow.R'
