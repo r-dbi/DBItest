@@ -54,5 +54,13 @@ dbi_generics <- function(version) {
     ))
   }
 
+  # dbClearArrowChunk() is new in DBI 1.4.0: backends opt in with the tweak.
+  if (version < "1.9.0.1") {
+    generics <- setdiff(generics, c(
+      "dbClearArrowChunk",
+      NULL
+    ))
+  }
+
   generics
 }

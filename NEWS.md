@@ -2,8 +2,9 @@
 
 ## Bug fixes
 
-- DBItest's own test of the list of DBI generics no longer requires that list to equal DBI's exports, only that DBI still exports every generic DBItest knows (#610).
-  This fixes the test failures that CRAN's checks show for DBItest 1.9.0 with DBI 1.4.0.
+- DBItest now requires DBI >= 1.4.0.
+  Its list of DBI generics includes `dbClearArrowChunk()`, which fixes DBItest's own tests with DBI 1.4.0 (#619).
+  Backends are asked to reexport it only from `dbitest_version = "1.9.0.1"` on.
 
 
 # DBItest 1.9.0 (2026-11-28)
