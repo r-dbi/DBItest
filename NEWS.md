@@ -1,4 +1,6 @@
-# DBItest 1.9.1
+<!-- NEWS.md is maintained by https://fledge.cynkra.com, contributors should not edit this file -->
+
+# DBItest 1.9.1 (2026-12-07)
 
 ## Bug fixes
 
