@@ -2,7 +2,7 @@
 
 # DBItest (development version)
 
-Changes since v1.9.0: <https://github.com/r-dbi/DBItest/compare/v1.9.0...main>
+Changes since v1.9.1: <https://github.com/r-dbi/DBItest/compare/v1.9.1...main>
 
 ## Features
 
