@@ -2,7 +2,7 @@
 
 # DBItest (development version)
 
-Changes since v1.9.0: <https://github.com/r-dbi/DBItest/compare/v1.9.0...main>
+Changes since v1.9.1: <https://github.com/r-dbi/DBItest/compare/v1.9.1...main>
 
 ## Features
 
@@ -13,6 +13,14 @@ Changes since v1.9.0: <https://github.com/r-dbi/DBItest/compare/v1.9.0...main>
 
 - `dbClearArrowChunk()` is now in the list of DBI generics, which fixes DBItest's own tests with DBI 1.4.0.
   The test of that list no longer requires it to equal DBI's exports: it checks only that DBI still exports every generic DBItest knows, so a later DBI release that adds a generic no longer breaks a released DBItest.
+
+# DBItest 1.9.1 (2026-12-08)
+
+## Bug fixes
+
+- DBItest now requires DBI >= 1.4.0.
+  Its list of DBI generics includes `dbClearArrowChunk()`, which fixes DBItest's own tests with DBI 1.4.0 (#619).
+  Backends are asked to reexport it only from `dbitest_version = "1.9.0.1"` on.
 
 # DBItest 1.9.0 (2026-11-28)
 
