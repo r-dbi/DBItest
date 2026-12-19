@@ -1,7 +1,7 @@
 Package: DBItest
 Title: Testing DBI Backends
-Version: 1.8.3.9012
-Date: 2026-09-27
+Version: 1.9.0.9000
+Date: 2026-11-28
 Authors@R: c(
     person("Kirill", "Müller", , "kirill@cynkra.com", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-1416-3412")),
@@ -13,14 +13,13 @@ Description: A helper that tests DBI back ends for conformity to the
 License: LGPL (>= 2.1)
 URL: https://dbitest.r-dbi.org, https://github.com/r-dbi/DBItest
 BugReports: https://github.com/r-dbi/DBItest/issues
-Additional_repositories:
-    https://cynkra.r-universe.dev
 Depends: 
     R (>= 4.1)
 Imports: 
     blob (>= 1.2.0),
     callr,
-    DBI (>= 1.2.3),
+    cli,
+    DBI (>= 1.4.0),
     desc,
     hms (>= 0.5.0),
     lubridate,
@@ -28,7 +27,7 @@ Imports:
     methods,
     nanoarrow,
     palmerpenguins,
-    rlang (>= 0.2.0),
+    rlang (>= 1.2.0),
     testthat (>= 2.0.0),
     utils,
     withr
@@ -44,14 +43,14 @@ Suggests:
     RSQLite,
     vctrs
 VignetteBuilder: 
-    knitr
-Config/Needs/website: 
-    r-dbi/dbitemplate
+    knitr,
+    rmarkdown
 Config/autostyle/scope: line_breaks
 Config/autostyle/strict: false
-Config/testthat/edition: 3
 Config/Needs/check: decor
-Config/gha/extra-packages: cynkra/constructive
+Config/Needs/website: r-dbi/dbitemplate
+Config/roxygen2/version: 8.1.2.9000
+Config/testthat/edition: 3
 Encoding: UTF-8
 KeepSource: true
 Roxygen: list(markdown = TRUE)
@@ -64,7 +63,10 @@ Collate:
     'expectations.R'
     'generics.R'
     'import-dbi.R'
+    'import-standalone-obj-type.R'
+    'import-standalone-types-check.R'
     'import-testthat.R'
+    'release-bullets.R'
     'run.R'
     's4.R'
     'spec-getting-started.R'
@@ -112,6 +114,7 @@ Collate:
     'spec-arrow-send-query-arrow.R'
     'spec-arrow-fetch-arrow.R'
     'spec-arrow-fetch-arrow-chunk.R'
+    'spec-arrow-clear-arrow-chunk.R'
     'spec-arrow-get-query-arrow.R'
     'spec-arrow-read-table-arrow.R'
     'spec-arrow-write-table-arrow.R'
@@ -152,4 +155,3 @@ Collate:
     'utf8.R'
     'utils.R'
     'zzz.R'
-Config/roxygen2/version: 8.1.0.9000

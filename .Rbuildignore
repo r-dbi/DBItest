@@ -1,7 +1,6 @@
 ^.*\.Rproj$
 ^\.Rproj\.user$
 ^\.lintr\.R$
-^cran-comments\.md$
 ^revdep-dev$
 ^man-roxygen$
 ^revdep$
@@ -18,3 +17,5 @@
 ^tests/testthat/helper-dev\.R$
 ^CLAUDE\.md$
 ^\.ccache$
+^index\.md$
+^README\.Rmd$

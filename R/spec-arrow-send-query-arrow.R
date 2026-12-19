@@ -143,6 +143,11 @@ spec_arrow_send_query_arrow <- list(
         expect_equal(check_arrow(chunk), data.frame(a = value), info = placeholder)
         schema <- nanoarrow::infer_nanoarrow_schema(chunk)
         expect_named(schema$children, "a")
+        # Drains the result before the next dbBind(),
+        # which a backend may otherwise warn about as unfetched data.
+        while (!dbHasCompleted(rs)) {
+          dbFetchArrowChunk(rs)
+        }
         map_chr(schema$children, ~ .x$format)
       })
       expect_identical(formats[[2]], formats[[1]], info = placeholder)

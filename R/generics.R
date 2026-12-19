@@ -8,6 +8,7 @@ all_dbi_generics <- function() {
     "dbBind",
     "dbBindArrow",
     "dbCanConnect",
+    "dbClearArrowChunk",
     "dbClearResult",
     "dbColumnInfo",
     "dbCommit",
