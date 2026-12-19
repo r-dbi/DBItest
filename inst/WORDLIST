@@ -15,6 +15,7 @@ DBI's
 DBIDriver
 DBIResult
 dbitemplate
+DBItest's
 dblog
 debugme
 desc
@@ -62,6 +63,7 @@ subquery
 termnull
 testthat
 tibbles
+unfetched
 untyped
 vctrs
 vectorization
