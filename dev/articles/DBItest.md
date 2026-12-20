@@ -269,7 +269,7 @@ DBItest:::spec_all$send_query_only_one_result_set
     ##     #' and must be cleared with `dbClearResult()`.
     ##     dbClearResult(res2)
     ##   }
-    ## <bytecode: 0x6300d28705f0>
+    ## <bytecode: 0x557f96e32e78>
     ## <environment: namespace:DBItest>
 
 The comments starting with `#'` are the human-readable specification of
