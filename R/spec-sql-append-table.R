@@ -607,6 +607,127 @@ spec_sql_append_table <- list(
     expect_equal_df(test_out, test_in)
   },
 
+  #'
+  append_table_zero_rows = function(ctx, con, table_name) {
+    skip_if_not_dbitest(ctx, "1.9.1.1")
+
+    #' Appending a data frame with zero rows succeeds without modifying the table,
+    #' and returns `0`.
+    test_in <- get_penguins(ctx)
+    zero_in <- test_in[0, , drop = FALSE]
+    dbCreateTable(con, table_name, test_in)
+    check_append_zero_rows(con, table_name, zero_in, zero_in)
+    check_append_zero_rows(con, table_name, zero_in, zero_in, pass_row_names = TRUE)
+
+    dbAppendTable(con, table_name, test_in)
+    check_append_zero_rows(con, table_name, zero_in, test_in)
+    check_append_zero_rows(con, table_name, zero_in, test_in, pass_row_names = TRUE)
+
+    tbl_logical <- data.frame(a = c(TRUE, FALSE, NA))
+    tbl_exp <- tbl_logical
+    tbl_exp$a <- ctx$tweaks$logical_return(tbl_exp$a)
+    logical_table <- random_table_name()
+    local_remove_test_table(con, logical_table)
+    dbCreateTable(con, logical_table, tbl_logical)
+    check_append_zero_rows(con, logical_table, tbl_logical[0, , drop = FALSE], tbl_exp[0, , drop = FALSE])
+    dbAppendTable(con, logical_table, tbl_logical)
+    check_append_zero_rows(con, logical_table, tbl_logical[0, , drop = FALSE], tbl_exp, pass_row_names = TRUE)
+  },
+
+  append_table_zero_rows_name = function(ctx, con) {
+    skip_if_not_dbitest(ctx, "1.9.1.1")
+
+    if (isTRUE(ctx$tweaks$strict_identifier)) {
+      table_names <- "a"
+    } else {
+      table_names <- c("a", "with spaces", "with,comma")
+    }
+
+    test_in <- trivial_df()
+    zero_in <- test_in[0, , drop = FALSE]
+
+    for (table_name in table_names) {
+      local_remove_test_table(con, table_name)
+      quoted_name <- dbQuoteIdentifier(con, table_name)
+
+      dbCreateTable(con, table_name, test_in)
+      check_append_zero_rows(con, table_name, zero_in, zero_in, read_name = quoted_name)
+      check_append_zero_rows(con, quoted_name, zero_in, zero_in, read_name = table_name, pass_row_names = TRUE)
+
+      dbAppendTable(con, table_name, test_in)
+      check_append_zero_rows(con, table_name, zero_in, test_in, read_name = quoted_name, pass_row_names = TRUE)
+      check_append_zero_rows(con, quoted_name, zero_in, test_in, read_name = table_name)
+    }
+  },
+
+  append_table_zero_rows_subset = function(ctx, con, table_name) {
+    skip_if_not_dbitest(ctx, "1.9.1.1")
+
+    test_in <- trivial_df(4, letters[1:4])
+    dbCreateTable(con, table_name, test_in)
+
+    col_variants <- list(
+      test_in[0, 2, drop = FALSE],
+      test_in[0, c(2, 4, 1, 3), drop = FALSE],
+      test_in[0, c(4, 1, 3), drop = FALSE]
+    )
+
+    zero_exp <- test_in[0, , drop = FALSE]
+    for (zero_in in col_variants) {
+      check_append_zero_rows(con, table_name, zero_in, zero_exp)
+      check_append_zero_rows(con, table_name, zero_in, zero_exp, pass_row_names = TRUE)
+    }
+
+    dbAppendTable(con, table_name, test_in)
+    for (zero_in in col_variants) {
+      check_append_zero_rows(con, table_name, zero_in, test_in)
+      check_append_zero_rows(con, table_name, zero_in, test_in, pass_row_names = TRUE)
+    }
+  },
+
+  append_table_zero_rows_temporary = function(ctx, con, table_name) {
+    skip_if_not_dbitest(ctx, "1.9.1.1")
+
+    if (!isTRUE(ctx$tweaks$temporary_tables)) {
+      skip("tweak: temporary_tables")
+    }
+
+    test_in <- trivial_df(3, letters[1:3])
+    zero_in <- test_in[0, , drop = FALSE]
+    dbCreateTable(con, table_name, test_in, temporary = TRUE)
+
+    check_append_zero_rows(con, table_name, zero_in, zero_in)
+    check_append_zero_rows(con, table_name, zero_in, zero_in, pass_row_names = TRUE)
+
+    dbAppendTable(con, table_name, test_in)
+    check_append_zero_rows(con, table_name, zero_in, test_in)
+    check_append_zero_rows(con, table_name, zero_in, test_in, pass_row_names = TRUE)
+  },
+
   #
   NULL
 )
+
+# Verifies that appending a zero-row data frame succeeds, returns 0,
+# and leaves the target table unchanged.
+check_append_zero_rows <- function(
+  con,
+  name,
+  value,
+  expected,
+  read_name = name,
+  pass_row_names = FALSE
+) {
+  if (pass_row_names) {
+    ret <- dbAppendTable(con, name, value, row.names = NULL)
+  } else {
+    ret <- dbAppendTable(con, name, value)
+  }
+
+  expect_true(is.numeric(ret)) # nolint: expect_type_linter. back-compatibility.
+  expect_length(ret, 1L)
+  expect_equal(ret, 0)
+
+  test_out <- check_df(dbReadTable(con, read_name))
+  expect_equal_df(test_out, expected)
+}
