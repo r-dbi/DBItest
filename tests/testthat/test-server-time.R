@@ -58,25 +58,25 @@ test_that("the local date of the current time is today", {
   expect_identical(local_date(Sys.time()), Sys.Date())
 })
 
-test_that("the tests of the current date and timestamp ask for the server time", {
-  skip_if_not_installed("RSQLite")
+test_that("all tests of the current date and timestamp compare with the server time", {
+  recorded <- as.POSIXct("2001-02-03 04:05:06", tz = "UTC")
+  ctx <- list(tweaks = tweaks(server_time = function() recorded))
 
-  calls <- 0L
-  server_time <- function() {
-    calls <<- calls + 1L
-    Sys.time()
-  }
-  ctx <- make_context(
-    RSQLite::SQLite(),
-    list(dbname = ":memory:"),
-    set_as_default = FALSE,
-    tweaks = tweaks(server_time = server_time)
+  # The answers that a server gave at that time, one for each test
+  answers <- list(
+    data_date_current = "2001-02-03",
+    data_date_current_typed = as.Date("2001-02-03"),
+    data_timestamp_current = "2001-02-03 04:05:06",
+    data_timestamp_current_typed = recorded
   )
-  con <- local_connection(ctx)
 
-  for (test_name in c("data_date_current", "data_timestamp_current")) {
-    calls <- 0L
-    spec_result[[test_name]](ctx = ctx, con = con)
-    expect_gt(calls, 0L)
+  for (test_name in names(answers)) {
+    # No database is needed, and SQLite would return neither dates nor timestamps
+    accepted <- NULL
+    local_mocked_bindings(test_select_with_null = function(con, ..., .ctx) {
+      accepted <<- list(...)[[1L]](answers[[test_name]])
+    })
+    spec_result[[test_name]](ctx = ctx, con = NULL)
+    expect_true(accepted, label = test_name)
   }
 })
