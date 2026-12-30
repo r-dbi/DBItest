@@ -94,7 +94,7 @@ make_context(
 #> <DBIConnector><SQLiteDriver>
 #> Arguments:
 #> $dbname
-#> [1] "/tmp/Rtmp7RlUsl/DBItest26cd6bf15cdc.sqlite"
+#> [1] "/tmp/RtmpWvmsRn/DBItest24e2129646a2.sqlite"
 #> 
 #> 
 #> $drv
@@ -123,6 +123,7 @@ make_context(
 #>   create_table_as: function (table_name, query = trivial_query()) 
 #>   create_table_empty: function (table_name) 
 #>   dbitest_version: 1.7.1
+#>   server_time: function () 
 #> 
 #> $name
 #> NULL

@@ -71,7 +71,10 @@ This function is usually called to set the <code>tweaks</code> argument in a <co
 <span>    <span class="va">table_name</span>, <span class="st">" AS "</span>, <span class="va">query</span><span class="op">)</span>,</span>
 <span>  create_table_empty <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">table_name</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"CREATE TABLE "</span>, <span class="va">table_name</span>,</span>
 <span>    <span class="st">" (a integer)"</span><span class="op">)</span>,</span>
-<span>  dbitest_version <span class="op">=</span> <span class="st">"1.7.1"</span></span>
+<span>  dbitest_version <span class="op">=</span> <span class="st">"1.7.1"</span>,</span>
+<span>  table_name <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  server_time <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.time.html" class="external-link">Sys.time</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  test_setup <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -197,6 +200,58 @@ A function that creates an SQL expression for creating an empty table with a sin
 <dt id="arg-dbitest-version">dbitest_version<a class="anchor" aria-label="anchor" href="#arg-dbitest-version"></a></dt>
 <dd><p><code>[character(1)]</code><br>
 Compatible DBItest version, default: "1.7.1".</p></dd>
+
+
+<dt id="arg-table-name">table_name<a class="anchor" aria-label="anchor" href="#arg-table-name"></a></dt>
+<dd><p><code>[function(name, index = NULL)]</code><br>
+A function that returns the name for a new test table as a single non-empty string.
+It is called with the name of the test, such as <code>"roundtrip_date"</code>.
+If a test needs more than one name, <code>index</code> is 2, 3, and so on for the later ones.
+The default (<code>NULL</code>) ignores both arguments and returns a random name.
+To get the same names in every run,
+for example to record and replay the traffic of a backend, use
+<code>function(name, index = NULL) paste(c("dbit", name, index), collapse = "_")</code>.
+Names must be distinct within a run and short enough for the database.
+With fixed names, do not run the tests twice at the same time against one database,
+and remove tables that an interrupted run has left behind.
+A few tests always use fixed names such as <code>dbit03</code>.</p></dd>
+
+
+<dt id="arg-server-time">server_time<a class="anchor" aria-label="anchor" href="#arg-server-time"></a></dt>
+<dd><p><code>[function()]</code><br>
+A function that returns the time of the database server as a <code>POSIXct</code> value,
+used to check the results of <code>current_date</code> and <code>current_timestamp</code>.
+It is called each time a test needs the time.
+The default returns the current time.
+A backend that replays recorded results returns the time at which the recording started:
+a timestamp may be later than this time by any amount, but at most two seconds earlier,
+and a date may differ from its date in the local time zone by one day.</p></dd>
+
+
+<dt id="arg-test-setup">test_setup<a class="anchor" aria-label="anchor" href="#arg-test-setup"></a></dt>
+<dd><p><code>[function(name, frame)]</code><br>
+A function that is called before a test, or <code>NULL</code> (default).
+A backend can use it, for example, to record the traffic of exactly this test,
+or to replay it without a server.
+<code>name</code> identifies what is about to run.
+<code>frame</code> is an environment that is exited when this unit ends,
+register cleanup with <code>withr::defer(..., envir = frame)</code>
+or use <code>withr::local_*(.local_envir = frame)</code>.</p>
+<p>The function is called first thing in each test that <code>skip</code> does not exclude,
+also in a test that goes on to skip itself, with the name of the test,
+so that the cleanup runs after the connections of the test are closed and its tables are removed.
+It is also called before opening the connection that the tests of a group share,
+with <code>"group-"</code> followed by the name of the group, such as <code>"group-getting-started"</code>;
+this unit lasts as long as the group.
+All names consist of lowercase letters, digits, <code>_</code> and <code>-</code>,
+only group names contain a <code>-</code>,
+and they are short enough to be used as file names.
+No two calls within one run of <code><a href="test_all.html">test_all()</a></code> get the same name,
+while separate calls, such as of <code><a href="test_all.html">test_some()</a></code>, use the name of a group again.</p>
+<p>An error in the function fails the test.
+An error before the shared connection stops the run.
+A warning in the function is reported for the test, which goes on, and <code><a href="https://testthat.r-lib.org/reference/skip.html" class="external-link">testthat::skip()</a></code> skips the test;
+before the shared connection, both reach the caller of the test function, and <code>skip()</code> ends that call.</p></dd>
 
 </dl></div>
     <div class="section level2">

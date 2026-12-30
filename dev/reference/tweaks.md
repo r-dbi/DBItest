@@ -35,7 +35,10 @@ tweaks(
     table_name, " AS ", query),
   create_table_empty = function(table_name) paste0("CREATE TABLE ", table_name,
     " (a integer)"),
-  dbitest_version = "1.7.1"
+  dbitest_version = "1.7.1",
+  table_name = NULL,
+  server_time = function() Sys.time(),
+  test_setup = NULL
 )
 ```
 
@@ -176,6 +179,65 @@ tweaks(
 
   `[character(1)]`  
   Compatible DBItest version, default: "1.7.1".
+
+- table_name:
+
+  `[function(name, index = NULL)]`  
+  A function that returns the name for a new test table as a single
+  non-empty string. It is called with the name of the test, such as
+  `"roundtrip_date"`. If a test needs more than one name, `index` is 2,
+  3, and so on for the later ones. The default (`NULL`) ignores both
+  arguments and returns a random name. To get the same names in every
+  run, for example to record and replay the traffic of a backend, use
+  `function(name, index = NULL) paste(c("dbit", name, index), collapse = "_")`.
+  Names must be distinct within a run and short enough for the database.
+  With fixed names, do not run the tests twice at the same time against
+  one database, and remove tables that an interrupted run has left
+  behind. A few tests always use fixed names such as `dbit03`.
+
+- server_time:
+
+  `[function()]`  
+  A function that returns the time of the database server as a `POSIXct`
+  value, used to check the results of `current_date` and
+  `current_timestamp`. It is called each time a test needs the time. The
+  default returns the current time. A backend that replays recorded
+  results returns the time at which the recording started: a timestamp
+  may be later than this time by any amount, but at most two seconds
+  earlier, and a date may differ from its date in the local time zone by
+  one day.
+
+- test_setup:
+
+  `[function(name, frame)]`  
+  A function that is called before a test, or `NULL` (default). A
+  backend can use it, for example, to record the traffic of exactly this
+  test, or to replay it without a server. `name` identifies what is
+  about to run. `frame` is an environment that is exited when this unit
+  ends, register cleanup with `withr::defer(..., envir = frame)` or use
+  `withr::local_*(.local_envir = frame)`.
+
+  The function is called first thing in each test that `skip` does not
+  exclude, also in a test that goes on to skip itself, with the name of
+  the test, so that the cleanup runs after the connections of the test
+  are closed and its tables are removed. It is also called before
+  opening the connection that the tests of a group share, with
+  `"group-"` followed by the name of the group, such as
+  `"group-getting-started"`; this unit lasts as long as the group. All
+  names consist of lowercase letters, digits, `_` and `-`, only group
+  names contain a `-`, and they are short enough to be used as file
+  names. No two calls within one run of
+  [`test_all()`](https://dbitest.r-dbi.org/dev/reference/test_all.md)
+  get the same name, while separate calls, such as of
+  [`test_some()`](https://dbitest.r-dbi.org/dev/reference/test_all.md),
+  use the name of a group again.
+
+  An error in the function fails the test. An error before the shared
+  connection stops the run. A warning in the function is reported for
+  the test, which goes on, and
+  [`testthat::skip()`](https://testthat.r-lib.org/reference/skip.html)
+  skips the test; before the shared connection, both reach the caller of
+  the test function, and `skip()` ends that call.
 
 ## Value
 
