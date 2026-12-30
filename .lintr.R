@@ -3,6 +3,8 @@ linters <- modify_defaults(
   absolute_path_linter = NULL,
   cyclocomp_linter = NULL,
   expect_identical_linter = NULL,
+  # 276 occurrences, to fix once DESCRIPTION requires testthat >= 3.1.5
+  expect_no_condition_linter = NULL,
   expect_shape_linter = NULL, # 94 occurrences, to fix
   if_switch_linter = NULL, # false positive: r-lib/lintr#2835
   # expect_warning(x <- ...) is idiomatic, see r-lib/lintr#2267
@@ -29,8 +31,9 @@ linters <- modify_defaults(
   unused_import_linter = NULL
 )
 
-# Vendored by `usethis::use_standalone()`, edited upstream in rlang, not here
+# Vendored, most of them by `usethis::use_standalone()`, edited upstream in rlang, not here
 exclusions <- list(
+  "R/compat-purrr.R",
   "R/import-standalone-obj-type.R",
   "R/import-standalone-types-check.R"
 )
