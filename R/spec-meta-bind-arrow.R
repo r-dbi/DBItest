@@ -123,7 +123,8 @@ spec_meta_arrow_bind <- list(
       }
       data <- data.frame(a = rep(1:5, 1:5), b = 1:15)
       table_name <- new_table_name()
-      dbWriteTable(con, table_name, data, temporary = TRUE)
+      local_remove_test_table(con, table_name, frame = parent.frame())
+      dbWriteTable(con, table_name, data, temporary = isTRUE(ctx$tweaks$temporary_tables))
       sql <- paste0("UPDATE ", dbQuoteIdentifier(con, table_name), " SET b = b + 1 WHERE ")
       sql <- paste0(sql, "a = ", placeholder[[1L]], " AND ")
       sql <- paste0(sql, "b = ", placeholder[[2L]])

@@ -97,7 +97,9 @@ test_select_bind_expr_one$fun <- function(
   }) else expr({
     data <- data.frame(a = rep(1:5, 1:5), b = 1:15)
     table_name <- new_table_name()
-    dbWriteTable(con, table_name, data, temporary = TRUE)
+    # In the frame of the caller: on.exit() below replaces all handlers of this one
+    local_remove_test_table(con, table_name, frame = parent.frame())
+    dbWriteTable(con, table_name, data, temporary = isTRUE(ctx$tweaks$temporary_tables))
 
     sql <- paste0("UPDATE ", dbQuoteIdentifier(con, table_name), " SET b = b + 1 WHERE ")
     !!!map2(result_names, seq_along(result_names), ~ expr({
