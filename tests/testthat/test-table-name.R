@@ -68,3 +68,43 @@ test_that("stable table names leave the random number generator alone", {
 
   expect_identical(get(".Random.seed", envir = globalenv()), seed)
 })
+
+test_that("run_tests() passes the test name and the tweak to the table names", {
+  skip_if_not_installed("RSQLite")
+
+  ctx <- make_context(
+    RSQLite::SQLite(),
+    list(dbname = ":memory:"),
+    set_as_default = FALSE,
+    tweaks = tweaks(stable_table_names = TRUE)
+  )
+
+  sent <- character()
+  local_mocked_bindings(dbWriteTable = function(conn, name, value, ...) {
+    sent <<- c(sent, name)
+    DBI::dbWriteTable(conn, name, value, ...)
+  })
+
+  # The names that each of the two tests gets when stable names are in effect
+  stable_names <- function(test_name, n) {
+    local_table_names(test_name, stable = TRUE)
+    vapply(seq_len(n), function(i) new_table_name(), character(1))
+  }
+  expected <- c(
+    # Asks for two names itself
+    stable_names("write_table_row_names_false", 2L),
+    # Gets its name as an argument from run_tests()
+    stable_names("write_table_row_names_default", 1L)
+  )
+
+  test_sql(
+    skip = character(),
+    run_only = c(
+      "write_table_row_names_false",
+      "write_table_row_names_default"
+    ),
+    ctx = ctx
+  )
+
+  expect_identical(sent, expected)
+})
