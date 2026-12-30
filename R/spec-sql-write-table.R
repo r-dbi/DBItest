@@ -523,7 +523,7 @@ spec_sql_write_table <- list(
     }
 
     #'   returned as `Date`),
-    tbl_in <- data.frame(a = as_numeric_date(c(Sys.Date() + 1:5)))
+    tbl_in <- data.frame(a = as_numeric_date(c(as.Date("2026-01-15") + 1:5)))
     test_table_roundtrip(
       con, tbl_in,
       transform = function(tbl_out) {
@@ -593,7 +593,7 @@ spec_sql_write_table <- list(
     }
 
     #'   returned as `POSIXct`
-    local <- round(Sys.time()) +
+    local <- as.POSIXct("2026-01-15 12:34:56", tz = "UTC") +
       c(
         1, 60, 3600, 86400,
         86400 * 90, 86400 * 180, 86400 * 270,
