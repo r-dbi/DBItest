@@ -117,7 +117,7 @@ test_that("an error in test_setup for a group stops the run before the connectio
 test_that("an unusable test_setup is refused", {
   skip_if_not_installed("RSQLite")
 
-  for (value in list(1, "setup", TRUE)) {
+  for (value in list(1, "setup", TRUE, list(), character())) {
     log <- local_logged_context(value)
     expect_error(
       test_sql(
@@ -140,14 +140,16 @@ test_that("the names of all tests and groups can be told apart and used as file 
     list(dbname = ":memory:"),
     set_as_default = FALSE,
     tweaks = tweaks(test_setup = function(name, frame) {
-      called[[name]] <- TRUE
+      called$names <- c(called$names, name)
     })
   )
   # With all tests skipped, only the groups are set up
   inner_problems(test_all(skip = ".*", ctx = ctx))
-  groups <- names(called)
+  groups <- called$names
   expect_gt(length(groups), 0L)
-  # test_stress() fails before it reaches run_tests(), and it is not part of test_all()
+  # test_stress() is not part of test_all(),
+  # and it fails in run_tests() at the check of `test_suite`, before the hook:
+  # https://github.com/r-dbi/DBItest/issues/593
   groups <- c(groups, group_setup_name("Stress"))
   tests <- names(spec_all)[names(spec_all) != ""]
   names_all <- c(groups, tests)

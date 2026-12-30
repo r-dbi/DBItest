@@ -92,6 +92,9 @@ test_that("an unusable server time fails with a clear message", {
   expect_error(server_time_of(NULL), "`server_time` must be a function")
   expect_error(server_time_of(now), "`server_time` must be a function")
 
+  expect_error(server_time_of(list()), "`server_time` must be a function")
+  expect_error(server_time_of(character()), "`server_time` must be a function")
+
   unusable <- list(
     NULL,
     1,

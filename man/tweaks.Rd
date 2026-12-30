@@ -136,17 +136,22 @@ or to replay it without a server.
 register cleanup with \code{withr::defer(..., envir = frame)}
 or use \code{withr::local_*(.local_envir = frame)}.
 
-The function is called first thing in each test that is not skipped, with the name of the test,
+The function is called first thing in each test that \code{skip} does not exclude,
+also in a test that goes on to skip itself, with the name of the test,
 so that the cleanup runs after the connections of the test are closed and its tables are removed.
 It is also called before opening the connection that the tests of a group share,
 with \code{"group-"} followed by the name of the group, such as \code{"group-getting-started"};
 this unit lasts as long as the group.
 All names consist of lowercase letters, digits, \verb{_} and \code{-},
 only group names contain a \code{-},
-no two are equal, and they are short enough to be used as file names.
+and they are short enough to be used as file names.
+No two calls within one run of \code{\link[=test_all]{test_all()}} get the same name,
+while separate calls, such as of \code{\link[=test_some]{test_some()}}, use the name of a group again.
 
 An error in the function fails the test.
-An error before the shared connection stops the run.}
+An error before the shared connection stops the run.
+A warning in the function is reported for the test, which goes on, and \code{testthat::skip()} skips the test;
+before the shared connection, both reach the caller of the test function, and \code{skip()} ends that call.}
 }
 \value{
 A named list of class \code{DBItest_tweaks} that holds every tweak with a non-empty value, defaults included.
