@@ -86,6 +86,10 @@ test_that("an unusable table name fails with a clear message", {
 
   local_table_names("roundtrip_date", "dbit")
   expect_error(new_table_name(), "`table_name` must be a function")
+
+  # Not ignored, although it is empty
+  local_table_names("roundtrip_date", tweaks(table_name = list())$table_name)
+  expect_error(new_table_name(), "`table_name` must be a function")
 })
 
 test_that("only new_table_name() asks for random names", {

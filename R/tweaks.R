@@ -134,9 +134,44 @@
     #'   and a date may differ from its date in the local time zone by one day.
     "server_time" = function() Sys.time(),
 
+    #' @param test_setup `[function(name, frame)]`\cr
+    #'   A function that is called before a test, or `NULL` (default).
+    #'   A backend can use it, for example, to record the traffic of exactly this test,
+    #'   or to replay it without a server.
+    #'   `name` identifies what is about to run.
+    #'   `frame` is an environment that is exited when this unit ends,
+    #'   register cleanup with `withr::defer(..., envir = frame)`
+    #'   or use `withr::local_*(.local_envir = frame)`.
+    #'
+    #'   The function is called first thing in each test that `skip` does not exclude,
+    #'   also in a test that goes on to skip itself, with the name of the test,
+    #'   so that the cleanup runs after the connections of the test are closed and its tables are removed.
+    #'   It is also called before opening the connection that the tests of a group share,
+    #'   with `"group-"` followed by the name of the group, such as `"group-getting-started"`;
+    #'   this unit lasts as long as the group.
+    #'   All names consist of lowercase letters, digits, `_` and `-`,
+    #'   only group names contain a `-`,
+    #'   and they are short enough to be used as file names.
+    #'   No two calls within one run of [test_all()] get the same name,
+    #'   while separate calls, such as of [test_some()], use the name of a group again.
+    #'
+    #'   An error in the function fails the test.
+    #'   An error before the shared connection stops the run.
+    #'   A warning in the function is reported for the test, which goes on, and `testthat::skip()` skips the test;
+    #'   before the shared connection, both reach the caller of the test function, and `skip()` ends that call.
+    "test_setup" = NULL,
+
     # Dummy argument
     NULL
   )
+}
+
+# Removes the tweaks that have an empty value.
+# The tweaks that take a function keep every value other than `NULL`,
+# so that an unusable value such as `list()` is refused instead of being ignored.
+drop_empty_tweaks <- function(x) {
+  takes_function <- names(x) %in% c("table_name", "server_time", "test_setup")
+  x[lengths(x) > 0L | (takes_function & !vapply(x, is.null, logical(1)))]
 }
 
 # A helper function that constructs the tweaks() function in a DRY fashion.
@@ -158,7 +193,7 @@ make_tweaks <- function(envir = parent.frame()) {
         }
       }
       ret <- .(list_call)
-      ret <- compact(ret)
+      ret <- drop_empty_tweaks(ret)
       structure(ret, class = "DBItest_tweaks")
     },
     as.environment(list(list_call = list_call))
@@ -182,7 +217,7 @@ format.DBItest_tweaks <- function(x, ...) {
     "DBItest tweaks:",
     unlist(mapply(
       function(name, value) {
-        paste0("  ", name, ": ", format(value)[[1]])
+        paste0("  ", name, ": ", format(value)[1])
       },
       names(x), unclass(x)
     ))

@@ -31,7 +31,8 @@ tweaks(
     " (a integer)"),
   dbitest_version = "1.7.1",
   table_name = NULL,
-  server_time = function() Sys.time()
+  server_time = function() Sys.time(),
+  test_setup = NULL
 )
 }
 \arguments{
@@ -130,6 +131,32 @@ The default returns the current time.
 A backend that replays recorded results returns the time at which the recording started:
 a timestamp may be later than this time by any amount, but at most two seconds earlier,
 and a date may differ from its date in the local time zone by one day.}
+
+\item{test_setup}{\verb{[function(name, frame)]}\cr
+A function that is called before a test, or \code{NULL} (default).
+A backend can use it, for example, to record the traffic of exactly this test,
+or to replay it without a server.
+\code{name} identifies what is about to run.
+\code{frame} is an environment that is exited when this unit ends,
+register cleanup with \code{withr::defer(..., envir = frame)}
+or use \code{withr::local_*(.local_envir = frame)}.
+
+The function is called first thing in each test that \code{skip} does not exclude,
+also in a test that goes on to skip itself, with the name of the test,
+so that the cleanup runs after the connections of the test are closed and its tables are removed.
+It is also called before opening the connection that the tests of a group share,
+with \code{"group-"} followed by the name of the group, such as \code{"group-getting-started"};
+this unit lasts as long as the group.
+All names consist of lowercase letters, digits, \verb{_} and \code{-},
+only group names contain a \code{-},
+and they are short enough to be used as file names.
+No two calls within one run of \code{\link[=test_all]{test_all()}} get the same name,
+while separate calls, such as of \code{\link[=test_some]{test_some()}}, use the name of a group again.
+
+An error in the function fails the test.
+An error before the shared connection stops the run.
+A warning in the function is reported for the test, which goes on, and \code{testthat::skip()} skips the test;
+before the shared connection, both reach the caller of the test function, and \code{skip()} ends that call.}
 }
 \value{
 A named list of class \code{DBItest_tweaks} that holds every tweak with a non-empty value, defaults included.
