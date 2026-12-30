@@ -52,7 +52,7 @@ run_tests <- function(ctx, tests, skip, run_only, test_suite) {
         fmls <- formals(test_fun)
 
         test_that(paste0(test_context, ": ", test_name), {
-          local_table_names(test_name, stable = isTRUE(ctx$tweaks$stable_table_names))
+          local_table_names(test_name, ctx$tweaks$table_name)
 
           args <- list()
           if ("ctx" %in% names(fmls)) {
