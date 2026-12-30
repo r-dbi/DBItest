@@ -170,7 +170,7 @@
 # The tweaks that take a function keep every value other than `NULL`,
 # so that an unusable value such as `list()` is refused instead of being ignored.
 drop_empty_tweaks <- function(x) {
-  takes_function <- names(x) %in% c("server_time", "test_setup")
+  takes_function <- names(x) %in% c("table_name", "server_time", "test_setup")
   x[lengths(x) > 0L | (takes_function & !vapply(x, is.null, logical(1)))]
 }
 
