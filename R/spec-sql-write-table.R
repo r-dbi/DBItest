@@ -523,7 +523,7 @@ spec_sql_write_table <- list(
     }
 
     #'   returned as `Date`),
-    tbl_in <- data.frame(a = as_numeric_date(c(Sys.Date() + 1:5)))
+    tbl_in <- data.frame(a = as_numeric_date(c(as.Date("2026-01-15") + 1:5)))
     test_table_roundtrip(
       con, tbl_in,
       transform = function(tbl_out) {
@@ -593,7 +593,7 @@ spec_sql_write_table <- list(
     }
 
     #'   returned as `POSIXct`
-    local <- round(Sys.time()) +
+    local <- as.POSIXct("2026-01-15 12:34:56", tz = "UTC") +
       c(
         1, 60, 3600, 86400,
         86400 * 90, 86400 * 180, 86400 * 270,
@@ -702,7 +702,7 @@ spec_sql_write_table <- list(
     #' see [sqlRownamesToColumn()] for details:
     #' - If `FALSE` or `NULL`, row names are ignored.
     for (row.names in list(FALSE, NULL)) {
-      table_name <- random_table_name()
+      table_name <- new_table_name()
       local_remove_test_table(con, table_name)
       mtcars_in <- datasets::mtcars
       dbWriteTable(con, table_name, mtcars_in, row.names = row.names)
@@ -835,7 +835,7 @@ test_table_roundtrip_one <- function(
   }
 
   if (is.null(name)) {
-    name <- random_table_name()
+    name <- new_table_name()
   }
 
   local_remove_test_table(con, name = name)

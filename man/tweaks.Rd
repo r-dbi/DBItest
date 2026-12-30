@@ -29,7 +29,9 @@ tweaks(
     table_name, " AS ", query),
   create_table_empty = function(table_name) paste0("CREATE TABLE ", table_name,
     " (a integer)"),
-  dbitest_version = "1.7.1"
+  dbitest_version = "1.7.1",
+  table_name = NULL,
+  server_time = function() Sys.time()
 )
 }
 \arguments{
@@ -106,6 +108,28 @@ A function that creates an SQL expression for creating an empty table with a sin
 
 \item{dbitest_version}{\verb{[character(1)]}\cr
 Compatible DBItest version, default: "1.7.1".}
+
+\item{table_name}{\verb{[function(name, index = NULL)]}\cr
+A function that returns the name for a new test table as a single non-empty string.
+It is called with the name of the test, such as \code{"roundtrip_date"}.
+If a test needs more than one name, \code{index} is 2, 3, and so on for the later ones.
+The default (\code{NULL}) ignores both arguments and returns a random name.
+To get the same names in every run,
+for example to record and replay the traffic of a backend, use
+\code{function(name, index = NULL) paste(c("dbit", name, index), collapse = "_")}.
+Names must be distinct within a run and short enough for the database.
+With fixed names, do not run the tests twice at the same time against one database,
+and remove tables that an interrupted run has left behind.
+A few tests always use fixed names such as \code{dbit03}.}
+
+\item{server_time}{\verb{[function()]}\cr
+A function that returns the time of the database server as a \code{POSIXct} value,
+used to check the results of \code{current_date} and \code{current_timestamp}.
+It is called each time a test needs the time.
+The default returns the current time.
+A backend that replays recorded results returns the time at which the recording started:
+a timestamp may be later than this time by any amount, but at most two seconds earlier,
+and a date may differ from its date in the local time zone by one day.}
 }
 \value{
 A named list of class \code{DBItest_tweaks} that holds every tweak with a non-empty value, defaults included.

@@ -96,6 +96,44 @@ random_table_name <- function(n = 10) {
   paste0("dbit", paste(sample(letters, n, replace = TRUE), collapse = ""))
 }
 
+# The state behind new_table_name(), maintained by run_tests():
+# the name of the current test, the number of names it has asked for so far,
+# and the `table_name` tweak.
+.table_name_state <- new.env(parent = emptyenv())
+.table_name_state$test_name <- ""
+.table_name_state$count <- 0L
+.table_name_state$fun <- NULL
+
+# Tells new_table_name() about the current test and restarts its count,
+# until the calling frame exits.
+local_table_names <- function(test_name, fun, frame = caller_env()) {
+  old <- as.list(.table_name_state)
+  withr::defer(list2env(old, .table_name_state), envir = frame)
+
+  .table_name_state$test_name <- test_name
+  .table_name_state$count <- 0L
+  .table_name_state$fun <- fun
+  invisible()
+}
+
+# Returns the name for a new table: a random one,
+# or what the `table_name` tweak returns for the current test.
+new_table_name <- function() {
+  fun <- .table_name_state$fun
+  if (is.null(fun)) {
+    return(random_table_name())
+  }
+  check_function(fun, arg = "table_name", call = NULL)
+
+  test_name <- .table_name_state$test_name
+  .table_name_state$count <- .table_name_state$count + 1L
+  index <- .table_name_state$count
+
+  table_name <- if (index == 1L) fun(test_name) else fun(test_name, index)
+  check_string(table_name, allow_empty = FALSE, arg = "table_name()", call = NULL)
+  table_name
+}
+
 # Executes code and silently handles any errors by returning NULL.
 # This function is used for cleanup operations that may fail safely.
 # It prevents error propagation during resource cleanup in test teardown.

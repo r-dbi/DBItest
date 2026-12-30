@@ -75,7 +75,7 @@ spec_result_send_statement <- list(
   send_statement_only_one_result_set = function(ctx, con, table_name) {
     #' If the backend supports only one open result set per connection,
     res1 <- dbSendStatement(con, trivial_statement(ctx, table_name))
-    other_table_name <- random_table_name()
+    other_table_name <- new_table_name()
     local_remove_test_table(con, other_table_name)
     #' issuing a second query invalidates an already open result set and raises a warning.
     query <- ctx$tweaks$create_table_as(other_table_name)
@@ -104,7 +104,7 @@ spec_result_send_statement <- list(
     placeholder_funs <- get_placeholder_funs(ctx)
 
     for (placeholder_fun in placeholder_funs) {
-      table_name <- random_table_name()
+      table_name <- new_table_name()
       local_remove_test_table(con, table_name)
       dbWriteTable(con, table_name, data.frame(a = as.numeric(1:3)))
       placeholder <- placeholder_fun(1)

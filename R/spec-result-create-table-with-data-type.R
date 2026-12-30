@@ -9,7 +9,7 @@ spec_result_create_table_with_data_type <- list(
     #' All data types returned by `dbDataType()` are usable in an SQL statement
     #' of the form
     check_connection_data_type <- function(value) {
-      table_name <- random_table_name()
+      table_name <- new_table_name()
       local_remove_test_table(con, table_name)
       #' `"CREATE TABLE test (a ...)"`.
       query <- paste0("CREATE TABLE ", table_name, " (a ", dbDataType(con, value), ")")

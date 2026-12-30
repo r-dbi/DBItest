@@ -110,6 +110,30 @@
     #'   Compatible DBItest version, default: "1.7.1".
     "dbitest_version" = "1.7.1",
 
+    #' @param table_name `[function(name, index = NULL)]`\cr
+    #'   A function that returns the name for a new test table as a single non-empty string.
+    #'   It is called with the name of the test, such as `"roundtrip_date"`.
+    #'   If a test needs more than one name, `index` is 2, 3, and so on for the later ones.
+    #'   The default (`NULL`) ignores both arguments and returns a random name.
+    #'   To get the same names in every run,
+    #'   for example to record and replay the traffic of a backend, use
+    #'   `function(name, index = NULL) paste(c("dbit", name, index), collapse = "_")`.
+    #'   Names must be distinct within a run and short enough for the database.
+    #'   With fixed names, do not run the tests twice at the same time against one database,
+    #'   and remove tables that an interrupted run has left behind.
+    #'   A few tests always use fixed names such as `dbit03`.
+    "table_name" = NULL,
+
+    #' @param server_time `[function()]`\cr
+    #'   A function that returns the time of the database server as a `POSIXct` value,
+    #'   used to check the results of `current_date` and `current_timestamp`.
+    #'   It is called each time a test needs the time.
+    #'   The default returns the current time.
+    #'   A backend that replays recorded results returns the time at which the recording started:
+    #'   a timestamp may be later than this time by any amount, but at most two seconds earlier,
+    #'   and a date may differ from its date in the local time zone by one day.
+    "server_time" = function() Sys.time(),
+
     # Dummy argument
     NULL
   )
