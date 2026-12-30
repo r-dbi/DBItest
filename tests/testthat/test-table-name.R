@@ -28,7 +28,7 @@ test_that("stable table names are the same on every platform and R version", {
   # Recorded traffic contains these names, a change here invalidates it
   expect_identical(
     c(new_table_name(), new_table_name()),
-    c("dbitamljfpdnvc", "dbitrtiohglkaf")
+    c("dbitloczjlyjfz", "dbitcwzdmcghkb")
   )
 })
 
@@ -79,9 +79,9 @@ test_that("run_tests() passes the test name and the tweak to the table names", {
     tweaks = tweaks(stable_table_names = TRUE)
   )
 
-  sent <- character()
+  state <- new.env()
   local_mocked_bindings(dbWriteTable = function(conn, name, value, ...) {
-    sent <<- c(sent, name)
+    state$sent <- c(state$sent, name)
     DBI::dbWriteTable(conn, name, value, ...)
   })
 
@@ -106,5 +106,5 @@ test_that("run_tests() passes the test name and the tweak to the table names", {
     ctx = ctx
   )
 
-  expect_identical(sent, expected)
+  expect_identical(state$sent, expected)
 })

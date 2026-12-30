@@ -3,8 +3,8 @@ test_that("the server time is the current time by default", {
   now <- tweaks()$server_time()
 
   expect_s3_class(now, "POSIXct")
-  expect_true(now >= before)
-  expect_true(now <= Sys.time())
+  expect_gte(now, before)
+  expect_lte(now, Sys.time())
 })
 
 test_that("the server time can be set", {
@@ -72,12 +72,12 @@ test_that("all tests of the current date and timestamp compare with the server t
 
   for (test_name in names(answers)) {
     # No database is needed, and SQLite would return neither dates nor timestamps
-    accepted <- NULL
+    state <- new.env()
     local_mocked_bindings(test_select_with_null = function(con, ..., .ctx) {
-      accepted <<- list(...)[[1L]](answers[[test_name]])
+      state$accepted <- list(...)[[1L]](answers[[test_name]])
     })
     spec_result[[test_name]](ctx = ctx, con = NULL)
-    expect_true(accepted, label = test_name)
+    expect_true(state$accepted, label = test_name)
   }
 })
 

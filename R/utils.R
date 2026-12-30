@@ -128,7 +128,7 @@ new_table_name <- function() {
   }
 
   .table_name_state$count <- .table_name_state$count + 1L
-  key <- paste0(.table_name_state$test_name, "/", .table_name_state$count)
+  key <- paste0(.table_name_state$test_name, "#", .table_name_state$count)
 
   paste0(
     "dbit",
