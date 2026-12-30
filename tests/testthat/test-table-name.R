@@ -97,10 +97,7 @@ test_that("only new_table_name() asks for random names", {
       is.list(x) && any(vapply(x, asks, logical(1)))
     }
   }
-  expect_identical(
-    names(Filter(asks, as.list(asNamespace("DBItest")))),
-    "new_table_name"
-  )
+  expect_named(Filter(asks, as.list(asNamespace("DBItest"))), "new_table_name")
 })
 
 test_that("the previous state is restored after a nested or failing run", {
