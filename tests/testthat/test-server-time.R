@@ -80,3 +80,31 @@ test_that("all tests of the current date and timestamp compare with the server t
     expect_true(accepted, label = test_name)
   }
 })
+
+test_that("an unusable server time fails with a clear message", {
+  server_time_of <- function(server_time) {
+    get_server_time(list(tweaks = tweaks(server_time = server_time)))
+  }
+  now <- Sys.time()
+
+  expect_identical(server_time_of(function() now), now)
+
+  expect_error(server_time_of(NULL), "`server_time` must be a function")
+  expect_error(server_time_of(now), "`server_time` must be a function")
+
+  unusable <- list(
+    NULL,
+    1,
+    "2001-02-03",
+    as.Date("2001-02-03"),
+    now[0],
+    c(now, now),
+    as.POSIXct(NA)
+  )
+  for (value in unusable) {
+    expect_error(
+      server_time_of(function() value),
+      "`server_time\\(\\)` must be a single non-missing `POSIXct` value"
+    )
+  }
+})

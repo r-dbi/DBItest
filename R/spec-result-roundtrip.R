@@ -77,7 +77,7 @@ spec_result_roundtrip <- list(
     #'   (also applies to the return value of the SQL function `current_date`)
     test_select_with_null(
       .ctx = ctx, con,
-      current_date = function(x) is_roughly_current_date(x, ctx$tweaks$server_time())
+      current_date = function(x) is_roughly_current_date(x, get_server_time(ctx))
     )
   },
 
@@ -130,7 +130,7 @@ spec_result_roundtrip <- list(
           !is.null(x_timestamp) && all(is.na(x) == is.na(x_timestamp))
         }
 
-        coercible_to_timestamp(x) && (ctx$tweaks$server_time() - as.POSIXct(x, tz = "UTC") <= hms::hms(2))
+        coercible_to_timestamp(x) && (get_server_time(ctx) - as.POSIXct(x, tz = "UTC") <= hms::hms(2))
       }
     )
   },
@@ -158,7 +158,7 @@ spec_result_roundtrip <- list(
 
     test_select_with_null(
       .ctx = ctx, con,
-      current_date = function(x) is_roughly_current_date_typed(x, ctx$tweaks$server_time())
+      current_date = function(x) is_roughly_current_date_typed(x, get_server_time(ctx))
     )
   },
 
@@ -183,7 +183,7 @@ spec_result_roundtrip <- list(
 
     test_select_with_null(
       .ctx = ctx, con,
-      current_timestamp = function(x) is_roughly_current_timestamp_typed(x, ctx$tweaks$server_time())
+      current_timestamp = function(x) is_roughly_current_timestamp_typed(x, get_server_time(ctx))
     )
   },
 
@@ -377,6 +377,20 @@ has_utf8_or_ascii_encoding <- function(x) {
 coercible_to_date <- function(x) {
   x_date <- try_silent(as.Date(x))
   !is.null(x_date) && all(is.na(x) == is.na(x_date))
+}
+
+# The only place that calls the `server_time` tweak,
+# so that an unusable tweak fails with a clear message
+# instead of an obscure error or a test that passes by accident.
+get_server_time <- function(ctx, call = caller_env()) {
+  server_time <- ctx$tweaks$server_time
+  check_function(server_time, call = call)
+
+  time <- server_time()
+  if (!inherits(time, "POSIXct") || length(time) != 1L || is.na(time)) {
+    stop_input_type(time, "a single non-missing `POSIXct` value", arg = "server_time()", call = call)
+  }
+  time
 }
 
 # The calendar date of an instant in the local time zone, the same as Sys.Date() for the current time.
