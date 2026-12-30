@@ -19,6 +19,7 @@ run_tests <- function(ctx, tests, skip, run_only, test_suite) {
   check_character(skip, allow_null = TRUE)
   check_character(run_only, allow_null = TRUE)
   check_string(test_suite, allow_null = FALSE)
+  check_function(ctx$tweaks$test_setup, allow_null = TRUE, arg = "test_setup")
 
   test_context <- paste0(
     "DBItest", if (!is.null(ctx$name)) paste0("[", ctx$name, "]"),
@@ -38,6 +39,8 @@ run_tests <- function(ctx, tests, skip, run_only, test_suite) {
   skip_flag <- names(tests) %in% skipped
 
   if (length(tests) > 0) {
+    # Before the connection, so that the hook's cleanup runs after the disconnect
+    call_test_setup(ctx, group_setup_name(test_suite), environment())
     global_con <- local_connection(ctx)
   }
 
@@ -52,6 +55,10 @@ run_tests <- function(ctx, tests, skip, run_only, test_suite) {
         fmls <- formals(test_fun)
 
         test_that(paste0(test_context, ": ", test_name), {
+          # Must come first: deferred actions run in reverse order,
+          # so the hook's cleanup runs after all connections and tables of the test are gone
+          call_test_setup(ctx, test_name, environment())
+
           local_table_names(test_name, stable = isTRUE(ctx$tweaks$stable_table_names))
 
           args <- list()
@@ -110,6 +117,30 @@ run_tests <- function(ctx, tests, skip, run_only, test_suite) {
   gc()
 
   ok
+}
+
+# Calls the `test_setup` tweak, if set, for a test or for the connection shared by a group of tests.
+call_test_setup <- function(ctx, name, frame) {
+  test_setup <- ctx$tweaks$test_setup
+  if (is.null(test_setup)) {
+    return(invisible())
+  }
+
+  try_fetch(
+    test_setup(name, frame),
+    error = function(cnd) {
+      abort(paste0("The `test_setup` tweak failed for \"", name, "\"."), parent = cnd)
+    }
+  )
+  invisible()
+}
+
+# The name that the `test_setup` tweak gets for the connection shared by a group of tests,
+# e.g. "group-getting-started" for "Getting started".
+# Test names are made of lowercase letters, digits and underscores,
+# the hyphen keeps group names apart from them.
+group_setup_name <- function(test_suite) {
+  paste0("group-", gsub("[^a-z0-9]+", "-", tolower(test_suite)))
 }
 
 # Resolves skip patterns into concrete test names for filtering test execution.

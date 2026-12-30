@@ -129,6 +129,28 @@
     #'   and a date may differ from its date in the local time zone by one day.
     "server_time" = function() Sys.time(),
 
+    #' @param test_setup `[function(name, frame)]`\cr
+    #'   A function that is called before a test, or `NULL` (default).
+    #'   A backend can use it, for example, to record the traffic of exactly this test,
+    #'   or to replay it without a server.
+    #'   `name` identifies what is about to run.
+    #'   `frame` is an environment that is exited when this unit ends,
+    #'   register cleanup with `withr::defer(..., envir = frame)`
+    #'   or use `withr::local_*(.local_envir = frame)`.
+    #'
+    #'   The function is called first thing in each test that is not skipped, with the name of the test,
+    #'   so that the cleanup runs after the connections of the test are closed and its tables are removed.
+    #'   It is also called before opening the connection that the tests of a group share,
+    #'   with `"group-"` followed by the name of the group, such as `"group-getting-started"`;
+    #'   this unit lasts as long as the group.
+    #'   All names consist of lowercase letters, digits, `_` and `-`,
+    #'   only group names contain a `-`,
+    #'   no two are equal, and they are short enough to be used as file names.
+    #'
+    #'   An error in the function fails the test.
+    #'   An error before the shared connection stops the run.
+    "test_setup" = NULL,
+
     # Dummy argument
     NULL
   )

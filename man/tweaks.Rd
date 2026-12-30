@@ -31,7 +31,8 @@ tweaks(
     " (a integer)"),
   dbitest_version = "1.7.1",
   stable_table_names = FALSE,
-  server_time = function() Sys.time()
+  server_time = function() Sys.time(),
+  test_setup = NULL
 )
 }
 \arguments{
@@ -125,6 +126,27 @@ The default returns the current time.
 A backend that replays recorded results returns the time at which the recording started:
 a timestamp may be later than this time by any amount, but at most two seconds earlier,
 and a date may differ from its date in the local time zone by one day.}
+
+\item{test_setup}{\verb{[function(name, frame)]}\cr
+A function that is called before a test, or \code{NULL} (default).
+A backend can use it, for example, to record the traffic of exactly this test,
+or to replay it without a server.
+\code{name} identifies what is about to run.
+\code{frame} is an environment that is exited when this unit ends,
+register cleanup with \code{withr::defer(..., envir = frame)}
+or use \code{withr::local_*(.local_envir = frame)}.
+
+The function is called first thing in each test that is not skipped, with the name of the test,
+so that the cleanup runs after the connections of the test are closed and its tables are removed.
+It is also called before opening the connection that the tests of a group share,
+with \code{"group-"} followed by the name of the group, such as \code{"group-getting-started"};
+this unit lasts as long as the group.
+All names consist of lowercase letters, digits, \verb{_} and \code{-},
+only group names contain a \code{-},
+no two are equal, and they are short enough to be used as file names.
+
+An error in the function fails the test.
+An error before the shared connection stops the run.}
 }
 \value{
 A named list of class \code{DBItest_tweaks} that holds every tweak with a non-empty value, defaults included.
