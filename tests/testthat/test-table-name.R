@@ -77,28 +77,30 @@ test_that("table names do not depend on which other tests run", {
   )
 })
 
-test_that("an unusable table name fails with a message that names the tweak and the test", {
+test_that("an unusable table name fails with a clear message", {
   unusable <- list(NULL, 1, NA_character_, "", character(), c("a", "b"))
   for (value in unusable) {
     local_table_names("roundtrip_date", function(name, index = NULL) value)
-    expect_error(
-      new_table_name(),
-      "`table_name` tweak must return a single non-empty string.*\"roundtrip_date\""
-    )
+    expect_error(new_table_name(), "`table_name\\(\\)` must be a single string")
   }
 
   local_table_names("roundtrip_date", "dbit")
   expect_error(new_table_name(), "`table_name` must be a function")
 })
 
-test_that("an error in the function is reported with its cause", {
-  local_table_names("roundtrip_date", function(name, index = NULL) stop("out of names", call. = FALSE))
-
-  error <- expect_error(
-    new_table_name(),
-    "`table_name` tweak failed in test \"roundtrip_date\""
+test_that("only new_table_name() asks for random names", {
+  # Specs and the parts of the bind tests are functions in lists
+  asks <- function(x) {
+    if (is.function(x)) {
+      "random_table_name" %in% all.names(body(x))
+    } else {
+      is.list(x) && any(vapply(x, asks, logical(1)))
+    }
+  }
+  expect_identical(
+    names(Filter(asks, as.list(asNamespace("DBItest")))),
+    "new_table_name"
   )
-  expect_match(conditionMessage(error$parent), "out of names")
 })
 
 test_that("the previous state is restored after a nested or failing run", {
@@ -106,8 +108,8 @@ test_that("the previous state is restored after a nested or failing run", {
   expect_identical(new_table_name(), "dbit_outer_test")
 
   local({
-    local_table_names("inner_test", NULL)
-    new_table_name()
+    local_table_names("inner_test", named_after_test)
+    expect_identical(new_table_name(), "dbit_inner_test")
   })
   expect_identical(new_table_name(), "dbit_outer_test_2")
 
@@ -116,7 +118,7 @@ test_that("the previous state is restored after a nested or failing run", {
       local_table_names("failing_test", function(name, index = NULL) stop("out of names", call. = FALSE))
       new_table_name()
     }),
-    "failing_test"
+    "out of names"
   )
   expect_identical(new_table_name(), "dbit_outer_test_3")
 })

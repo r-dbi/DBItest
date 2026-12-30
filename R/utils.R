@@ -129,22 +129,8 @@ new_table_name <- function() {
   .table_name_state$count <- .table_name_state$count + 1L
   index <- .table_name_state$count
 
-  table_name <- try_fetch(
-    if (index == 1L) fun(test_name) else fun(test_name, index),
-    error = function(cnd) {
-      abort(paste0("The `table_name` tweak failed in test \"", test_name, "\"."), parent = cnd, call = NULL)
-    }
-  )
-
-  if (!is_string(table_name) || is.na(table_name) || !nzchar(table_name)) {
-    abort(
-      paste0(
-        "The `table_name` tweak must return a single non-empty string, not ",
-        obj_type_friendly(table_name), ", in test \"", test_name, "\"."
-      ),
-      call = NULL
-    )
-  }
+  table_name <- if (index == 1L) fun(test_name) else fun(test_name, index)
+  check_string(table_name, allow_empty = FALSE, arg = "table_name()", call = NULL)
   table_name
 }
 

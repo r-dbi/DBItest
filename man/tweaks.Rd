@@ -117,8 +117,10 @@ The default (\code{NULL}) ignores both arguments and returns a random name.
 To get the same names in every run,
 for example to record and replay the traffic of a backend, use
 \code{function(name, index = NULL) paste(c("dbit", name, index), collapse = "_")}.
-Names must be distinct within one database, some databases limit their length,
-and two runs at the same time against one database then use the same tables.}
+Names must be distinct within a run and short enough for the database.
+With fixed names, do not run the tests twice at the same time against one database,
+and remove tables that an interrupted run has left behind.
+A few tests always use fixed names such as \code{dbit03}.}
 
 \item{server_time}{\verb{[function()]}\cr
 A function that returns the time of the database server as a \code{POSIXct} value,
