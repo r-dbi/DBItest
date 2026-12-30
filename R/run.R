@@ -59,7 +59,7 @@ run_tests <- function(ctx, tests, skip, run_only, test_suite) {
           # so the hook's cleanup runs after all connections and tables of the test are gone
           call_test_setup(ctx, test_name, environment())
 
-          local_table_names(test_name, stable = isTRUE(ctx$tweaks$stable_table_names))
+          local_table_names(test_name, ctx$tweaks$table_name)
 
           args <- list()
           if ("ctx" %in% names(fmls)) {

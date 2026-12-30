@@ -97,60 +97,41 @@ random_table_name <- function(n = 10) {
 }
 
 # The state behind new_table_name(), maintained by run_tests():
-# whether the names are stable, the name of the current test,
-# and the number of stable names that the test has asked for so far.
-# Outside run_tests() the names are random.
+# the name of the current test, the number of names it has asked for so far,
+# and the `table_name` tweak.
 .table_name_state <- new.env(parent = emptyenv())
-.table_name_state$stable <- FALSE
 .table_name_state$test_name <- ""
 .table_name_state$count <- 0L
+.table_name_state$fun <- NULL
 
 # Tells new_table_name() about the current test and restarts its count,
 # until the calling frame exits.
-local_table_names <- function(test_name, stable, frame = caller_env()) {
+local_table_names <- function(test_name, fun, frame = caller_env()) {
   old <- as.list(.table_name_state)
   withr::defer(list2env(old, .table_name_state), envir = frame)
 
-  .table_name_state$stable <- stable
   .table_name_state$test_name <- test_name
   .table_name_state$count <- 0L
+  .table_name_state$fun <- fun
   invisible()
 }
 
-# Returns the name for a new table, "dbit" followed by ten lowercase letters.
-# The name is random, unless the `stable_table_names` tweak is set.
-# A stable name depends only on the current test and on the number of names it has asked for before,
-# so that two runs of a test send the same SQL,
-# no matter which other tests run, or in which order.
+# Returns the name for a new table: a random one,
+# or what the `table_name` tweak returns for the current test.
 new_table_name <- function() {
-  if (!.table_name_state$stable) {
+  fun <- .table_name_state$fun
+  if (is.null(fun)) {
     return(random_table_name())
   }
+  check_function(fun, arg = "table_name", call = NULL)
 
+  test_name <- .table_name_state$test_name
   .table_name_state$count <- .table_name_state$count + 1L
-  key <- paste0(.table_name_state$test_name, "#", .table_name_state$count)
+  index <- .table_name_state$count
 
-  paste0(
-    "dbit",
-    hash_letters(key, multiplier = 257, modulus = 2147483647),
-    hash_letters(key, multiplier = 263, modulus = 2147483629)
-  )
-}
-
-# Maps a string to five lowercase letters with a polynomial hash.
-# Written out here because the result must be the same on every platform and R version:
-# all intermediate values are integers below 2^53, which doubles represent exactly.
-# The moduli are primes below 2^31.
-hash_letters <- function(x, multiplier, modulus) {
-  hash <- 0
-  for (code in utf8ToInt(x)) {
-    hash <- (hash * multiplier + code) %% modulus
-  }
-  # Without this step, keys that differ only in their last character
-  # would yield names that differ only in one letter.
-  hash <- (hash * 1000003) %% modulus
-
-  paste(letters[(hash %/% 26^(0:4)) %% 26 + 1], collapse = "")
+  table_name <- if (index == 1L) fun(test_name) else fun(test_name, index)
+  check_string(table_name, allow_empty = FALSE, arg = "table_name()", call = NULL)
+  table_name
 }
 
 # Executes code and silently handles any errors by returning NULL.

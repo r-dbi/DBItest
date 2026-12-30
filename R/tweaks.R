@@ -110,14 +110,19 @@
     #'   Compatible DBItest version, default: "1.7.1".
     "dbitest_version" = "1.7.1",
 
-    #' @param stable_table_names `[logical(1L)]`\cr
-    #'   Set to `TRUE` to derive the names of the test tables from the name of the test,
-    #'   instead of choosing them at random (default).
-    #'   Two runs of the same tests then use the same names,
-    #'   which allows a backend to record the traffic of one run and to replay it without a server.
-    #'   Do not use it for runs that test against the same database at the same time,
+    #' @param table_name `[function(name, index = NULL)]`\cr
+    #'   A function that returns the name for a new test table as a single non-empty string.
+    #'   It is called with the name of the test, such as `"roundtrip_date"`.
+    #'   If a test needs more than one name, `index` is 2, 3, and so on for the later ones.
+    #'   The default (`NULL`) ignores both arguments and returns a random name.
+    #'   To get the same names in every run,
+    #'   for example to record and replay the traffic of a backend, use
+    #'   `function(name, index = NULL) paste(c("dbit", name, index), collapse = "_")`.
+    #'   Names must be distinct within a run and short enough for the database.
+    #'   With fixed names, do not run the tests twice at the same time against one database,
     #'   and remove tables that an interrupted run has left behind.
-    "stable_table_names" = FALSE,
+    #'   A few tests always use fixed names such as `dbit03`.
+    "table_name" = NULL,
 
     #' @param server_time `[function()]`\cr
     #'   A function that returns the time of the database server as a `POSIXct` value,
