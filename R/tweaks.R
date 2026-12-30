@@ -119,6 +119,16 @@
     #'   and remove tables that an interrupted run has left behind.
     "stable_table_names" = FALSE,
 
+    #' @param server_time `[function()]`\cr
+    #'   A function that returns the time of the database server as a `POSIXct` value,
+    #'   used to check the results of `current_date` and `current_timestamp`.
+    #'   It is called each time a test needs the time.
+    #'   The default returns the current time.
+    #'   A backend that replays recorded results returns the time at which the recording started:
+    #'   a timestamp may be later than this time by any amount, but at most two seconds earlier,
+    #'   and a date may differ from its date in the local time zone by one day.
+    "server_time" = function() Sys.time(),
+
     # Dummy argument
     NULL
   )

@@ -77,7 +77,7 @@ spec_result_roundtrip <- list(
     #'   (also applies to the return value of the SQL function `current_date`)
     test_select_with_null(
       .ctx = ctx, con,
-      "current_date" ~ is_roughly_current_date
+      current_date = function(x) is_roughly_current_date(x, ctx$tweaks$server_time())
     )
   },
 
@@ -124,13 +124,13 @@ spec_result_roundtrip <- list(
     #'   (also applies to the return value of the SQL function `current_timestamp`)
     test_select_with_null(
       .ctx = ctx, con,
-      "current_timestamp" ~ function(x) {
+      current_timestamp = function(x) {
         coercible_to_timestamp <- function(x) {
           x_timestamp <- try_silent(as.POSIXct(x))
           !is.null(x_timestamp) && all(is.na(x) == is.na(x_timestamp))
         }
 
-        coercible_to_timestamp(x) && (Sys.time() - as.POSIXct(x, tz = "UTC") <= hms::hms(2))
+        coercible_to_timestamp(x) && (ctx$tweaks$server_time() - as.POSIXct(x, tz = "UTC") <= hms::hms(2))
       }
     )
   },
@@ -158,7 +158,7 @@ spec_result_roundtrip <- list(
 
     test_select_with_null(
       .ctx = ctx, con,
-      "current_date" ~ is_roughly_current_date_typed
+      current_date = function(x) is_roughly_current_date_typed(x, ctx$tweaks$server_time())
     )
   },
 
@@ -183,7 +183,7 @@ spec_result_roundtrip <- list(
 
     test_select_with_null(
       .ctx = ctx, con,
-      "current_timestamp" ~ is_roughly_current_timestamp_typed
+      current_timestamp = function(x) is_roughly_current_timestamp_typed(x, ctx$tweaks$server_time())
     )
   },
 
@@ -379,8 +379,14 @@ coercible_to_date <- function(x) {
   !is.null(x_date) && all(is.na(x) == is.na(x_date))
 }
 
-is_roughly_current_date <- function(x) {
-  coercible_to_date(x) && (abs(Sys.Date() - as.Date(x)) <= 1)
+# The calendar date of an instant in the local time zone, the same as Sys.Date() for the current time.
+# The time zone attribute of the instant does not matter.
+local_date <- function(time) {
+  as.Date(as.POSIXlt(time, tz = ""))
+}
+
+is_roughly_current_date <- function(x, now) {
+  coercible_to_date(x) && (abs(local_date(now) - as.Date(x)) <= 1)
 }
 
 coercible_to_time <- function(x) {
@@ -398,16 +404,16 @@ is_date <- function(x) {
   inherits(x, "Date")
 }
 
-is_roughly_current_date_typed <- function(x) {
-  is_date(x) && (abs(Sys.Date() - x) <= 1)
+is_roughly_current_date_typed <- function(x, now) {
+  is_date(x) && (abs(local_date(now) - x) <= 1)
 }
 
 is_timestamp <- function(x) {
   inherits(x, "POSIXct")
 }
 
-is_roughly_current_timestamp_typed <- function(x) {
-  is_timestamp(x) && (Sys.time() - x <= hms::hms(2))
+is_roughly_current_timestamp_typed <- function(x, now) {
+  is_timestamp(x) && (now - x <= hms::hms(2))
 }
 
 as_numeric_date <- function(d) {

@@ -30,7 +30,8 @@ tweaks(
   create_table_empty = function(table_name) paste0("CREATE TABLE ", table_name,
     " (a integer)"),
   dbitest_version = "1.7.1",
-  stable_table_names = FALSE
+  stable_table_names = FALSE,
+  server_time = function() Sys.time()
 )
 }
 \arguments{
@@ -115,6 +116,15 @@ Two runs of the same tests then use the same names,
 which allows a backend to record the traffic of one run and to replay it without a server.
 Do not use it for runs that test against the same database at the same time,
 and remove tables that an interrupted run has left behind.}
+
+\item{server_time}{\verb{[function()]}\cr
+A function that returns the time of the database server as a \code{POSIXct} value,
+used to check the results of \code{current_date} and \code{current_timestamp}.
+It is called each time a test needs the time.
+The default returns the current time.
+A backend that replays recorded results returns the time at which the recording started:
+a timestamp may be later than this time by any amount, but at most two seconds earlier,
+and a date may differ from its date in the local time zone by one day.}
 }
 \value{
 A named list of class \code{DBItest_tweaks} that holds every tweak with a non-empty value, defaults included.
