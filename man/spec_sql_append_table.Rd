@@ -97,6 +97,9 @@ Row names are ignored.
 The \code{value} argument must be a data frame
 with a subset of the columns of the existing table.
 The order of the columns does not matter.
+
+Appending a data frame with zero rows succeeds without modifying the table,
+and returns \code{0}.
 }
 
 \seealso{
