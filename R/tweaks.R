@@ -106,6 +106,13 @@
     #'   A function that creates an SQL expression for creating an empty table with a single integer column named 'a'.
     "create_table_empty" = function(table_name) paste0("CREATE TABLE ", table_name, " (a integer)"),
 
+    #' @param allow_mixed_fetch `[logical(1L)]`\cr
+    #'   Set to `TRUE` if the backend supports fetching the rows of one result both as data frames and as Arrow objects:
+    #'   [dbFetchArrowChunk()] or [dbFetchArrow()] on a result created with [dbSendQuery()],
+    #'   and [dbFetch()] with an `n` other than -1 on a result created with [dbSendQueryArrow()].
+    #'   With the default `FALSE`, the tests check that such an attempt raises an error and leaves the result usable.
+    "allow_mixed_fetch" = FALSE,
+
     #' @param dbitest_version `[character(1)]`\cr
     #'   Compatible DBItest version, default: "1.7.1".
     "dbitest_version" = "1.7.1",
