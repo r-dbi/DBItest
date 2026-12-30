@@ -702,7 +702,7 @@ spec_sql_write_table <- list(
     #' see [sqlRownamesToColumn()] for details:
     #' - If `FALSE` or `NULL`, row names are ignored.
     for (row.names in list(FALSE, NULL)) {
-      table_name <- random_table_name()
+      table_name <- new_table_name()
       local_remove_test_table(con, table_name)
       mtcars_in <- datasets::mtcars
       dbWriteTable(con, table_name, mtcars_in, row.names = row.names)
@@ -835,7 +835,7 @@ test_table_roundtrip_one <- function(
   }
 
   if (is.null(name)) {
-    name <- random_table_name()
+    name <- new_table_name()
   }
 
   local_remove_test_table(con, name = name)

@@ -721,7 +721,7 @@ test_arrow_roundtrip_one <- function(con, tbl_in, tbl_expected = tbl_in, transfo
   }
 
   if (is.null(name)) {
-    name <- random_table_name()
+    name <- new_table_name()
   }
 
   local_remove_test_table(con, name = name)

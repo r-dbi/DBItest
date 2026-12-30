@@ -45,7 +45,7 @@ spec_sql_read_table <- list(
     #' see [sqlColumnToRownames()] for details:
     #' - If `FALSE` or `NULL`, the returned data frame doesn't have row names.
     for (row.names in list(FALSE, NULL)) {
-      table_name <- random_table_name()
+      table_name <- new_table_name()
       local_remove_test_table(con, table_name)
       mtcars_in <- datasets::mtcars
       dbWriteTable(con, table_name, mtcars_in, row.names = TRUE)

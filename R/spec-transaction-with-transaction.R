@@ -12,7 +12,7 @@ spec_transaction_with_transaction <- list(
   with_transaction_return_value = function(con) {
     #' @return
     #' `dbWithTransaction()` returns the value of the executed code.
-    name <- random_table_name()
+    name <- new_table_name()
     expect_identical(dbWithTransaction(con, name), name)
   },
 
@@ -59,7 +59,7 @@ spec_transaction_with_transaction <- list(
     #' If the code raises an error, the transaction is instead aborted with [dbRollback()], and the error is propagated.
     dbWriteTable(con, table_name, data.frame(a = 0L), overwrite = TRUE)
 
-    name <- random_table_name()
+    name <- new_table_name()
     expect_error(
       dbWithTransaction(
         con,

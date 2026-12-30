@@ -52,6 +52,8 @@ run_tests <- function(ctx, tests, skip, run_only, test_suite) {
         fmls <- formals(test_fun)
 
         test_that(paste0(test_context, ": ", test_name), {
+          local_table_names(test_name, stable = isTRUE(ctx$tweaks$stable_table_names))
+
           args <- list()
           if ("ctx" %in% names(fmls)) {
             args <- c(args, list(ctx = expr(ctx)))
@@ -78,7 +80,7 @@ run_tests <- function(ctx, tests, skip, run_only, test_suite) {
 
           if ("table_name" %in% names(fmls)) {
             if (is_missing(fmls$table_name)) {
-              table_name <- random_table_name()
+              table_name <- new_table_name()
             } else {
               table_name <- fmls$table_name
             }

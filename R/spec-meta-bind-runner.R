@@ -96,7 +96,7 @@ test_select_bind_expr_one$fun <- function(
     res <- (!!if (arrow == "none") expr(dbSendQuery) else expr(dbSendQueryArrow))(con, sql)
   }) else expr({
     data <- data.frame(a = rep(1:5, 1:5), b = 1:15)
-    table_name <- random_table_name()
+    table_name <- new_table_name()
     dbWriteTable(con, table_name, data, temporary = TRUE)
 
     sql <- paste0("UPDATE ", dbQuoteIdentifier(con, table_name), " SET b = b + 1 WHERE ")

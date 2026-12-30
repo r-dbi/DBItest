@@ -110,6 +110,15 @@
     #'   Compatible DBItest version, default: "1.7.1".
     "dbitest_version" = "1.7.1",
 
+    #' @param stable_table_names `[logical(1L)]`\cr
+    #'   Set to `TRUE` to derive the names of the test tables from the name of the test,
+    #'   instead of choosing them at random (default).
+    #'   Two runs of the same tests then use the same names,
+    #'   which allows a backend to record the traffic of one run and to replay it without a server.
+    #'   Do not use it for runs that test against the same database at the same time,
+    #'   and remove tables that an interrupted run has left behind.
+    "stable_table_names" = FALSE,
+
     # Dummy argument
     NULL
   )

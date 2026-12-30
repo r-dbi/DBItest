@@ -29,7 +29,8 @@ tweaks(
     table_name, " AS ", query),
   create_table_empty = function(table_name) paste0("CREATE TABLE ", table_name,
     " (a integer)"),
-  dbitest_version = "1.7.1"
+  dbitest_version = "1.7.1",
+  stable_table_names = FALSE
 )
 }
 \arguments{
@@ -106,6 +107,14 @@ A function that creates an SQL expression for creating an empty table with a sin
 
 \item{dbitest_version}{\verb{[character(1)]}\cr
 Compatible DBItest version, default: "1.7.1".}
+
+\item{stable_table_names}{\verb{[logical(1L)]}\cr
+Set to \code{TRUE} to derive the names of the test tables from the name of the test,
+instead of choosing them at random (default).
+Two runs of the same tests then use the same names,
+which allows a backend to record the traffic of one run and to replay it without a server.
+Do not use it for runs that test against the same database at the same time,
+and remove tables that an interrupted run has left behind.}
 }
 \value{
 A named list of class \code{DBItest_tweaks} that holds every tweak with a non-empty value, defaults included.
