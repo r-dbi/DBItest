@@ -26,6 +26,7 @@ linters <- modify_defaults(
   # DESCRIPTION requires R >= 4.1, so the pre-4.0 `stringsAsFactors = TRUE`
   # default this linter guards against can no longer apply
   strings_as_factors_linter = NULL,
+  testthat_skip_linter = NULL, # 89 occurrences, to fix
   todo_comment_linter = NULL,
   undesirable_function_linter = NULL,
   unused_import_linter = NULL
