@@ -44,36 +44,8 @@ spec_compliance_methods <- list(
     #
   },
 
-  reexport = function(ctx) {
-    #' All methods defined in \pkg{DBI} are reexported (so that the package can be used without having to attach \pkg{DBI}),
-    pkg <- package_name(ctx)
-
-    where <- asNamespace(pkg)
-
-    dbi_names <- dbi_generics(ctx$tweaks$dbitest_version)
-
-    # Suppressing warning "... may not be available when loading"
-    exported_names <- suppressWarnings(callr::r(
-      function(pkg) {
-        tryCatch(
-          getNamespaceExports(getNamespace(pkg)),
-          error = function(e) character()
-        )
-      },
-      args = list(pkg = pkg)
-    ))
-
-    # Guard against scenarios where package is not installed
-    if (length(exported_names) == 0) {
-      skip("reexport: package must be installed for this test")
-    }
-
-    missing <- setdiff(dbi_names, exported_names)
-    expect_equal(toString(missing), "")
-  },
-
   ellipsis = function(ctx) {
-    #' and have an ellipsis `...` in their formals for extensibility.
+    #' Implementations of DBI methods include an ellipsis `...` in their formals for extensibility.
     pkg <- package_name(ctx)
 
     where <- asNamespace(pkg)

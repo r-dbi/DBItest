@@ -25,3 +25,7 @@ test_that("all specs used", {
   new_names <- setdiff(defined_spec_names, names(spec_all))
   expect_equal(new_names, rep("", length(new_names)))
 })
+
+test_that("compliance does not require backends to reexport DBI generics", {
+  expect_false("reexport" %in% names(spec_compliance_methods))
+})
